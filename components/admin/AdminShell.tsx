@@ -93,7 +93,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           className="relative z-10 w-full max-w-md overflow-hidden border border-sand/15 bg-sand/[0.04] p-8 shadow-[0_40px_120px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-10"
         >
           <div className="mb-8 flex items-center gap-4">
-            <Logo variant="header" className="[&_img]:!h-14 [&_img]:!w-14" />
+            <Logo variant="header" inverted className="[&_img]:!h-14 [&_img]:!w-14" />
             <div>
               <p className="eyebrow text-nude">Staff only</p>
               <h1 className="font-display text-3xl leading-display">Sign in</h1>
@@ -174,7 +174,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="sticky top-0 z-30 border-b border-charcoal/10 bg-charcoal/95 text-sand backdrop-blur-xl md:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <Logo variant="header" className="[&_img]:!h-10 [&_img]:!w-10" />
+            <Logo variant="header" inverted className="[&_img]:!h-10 [&_img]:!w-10" />
             <p className="font-display text-lg">CMS</p>
           </div>
           <div className="flex gap-4 text-[10px] tracking-[0.15em] uppercase text-sand/50">
@@ -213,7 +213,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="relative overflow-hidden border-b border-sand/10 p-6">
           <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-nude/20 blur-2xl" />
           <div className="relative flex items-center gap-3">
-            <Logo variant="header" className="[&_img]:!h-12 [&_img]:!w-12" />
+            <Logo variant="header" inverted className="[&_img]:!h-12 [&_img]:!w-12" />
             <div>
               <p className="font-display text-xl leading-none">UNKNOWN</p>
               <p className="mt-1 text-[10px] tracking-[0.22em] uppercase text-nude">

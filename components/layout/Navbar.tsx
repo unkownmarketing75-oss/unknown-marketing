@@ -49,7 +49,11 @@ export function Navbar() {
     >
       <div className="site-container flex max-w-[var(--site-max)] items-center justify-between py-3 md:py-3.5">
         <Magnetic strength={0.2}>
-          <Logo variant="header" className="relative z-10" />
+          <Logo
+            variant="header"
+            inverted={dark}
+            className="relative z-10"
+          />
         </Magnetic>
 
         <nav className="hidden items-center gap-6 xl:gap-9 lg:flex">
