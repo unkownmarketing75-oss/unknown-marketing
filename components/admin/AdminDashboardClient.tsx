@@ -82,7 +82,7 @@ export function AdminDashboardClient({
       <div className="mt-12 border border-charcoal/10 bg-charcoal p-6 text-sand sm:p-8">
         <p className="eyebrow mb-3 text-nude">Danger zone</p>
         <p className="mb-5 max-w-xl text-sm text-sand/55">
-          Reset all CMS content back to the original seed data.
+          Clear all CMS content so you can rebuild from an empty site.
         </p>
         <ResetCmsButton />
       </div>

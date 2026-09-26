@@ -36,8 +36,13 @@ export async function GET(
   if (!isCollection(collection)) {
     return NextResponse.json({ error: "Unknown collection" }, { status: 404 });
   }
-  const db = await readCms();
-  return NextResponse.json(db[collection]);
+  try {
+    const db = await readCms();
+    return NextResponse.json(db[collection]);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Failed to load";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
 
 export async function PUT(
@@ -53,11 +58,16 @@ export async function PUT(
   if (body === null) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
-  const saved = await setCollection(
-    collection,
-    body as CmsDatabase[typeof collection]
-  );
-  revalidatePath("/", "layout");
-  revalidatePath("/admin", "layout");
-  return NextResponse.json(saved);
+  try {
+    const saved = await setCollection(
+      collection,
+      body as CmsDatabase[typeof collection]
+    );
+    revalidatePath("/", "layout");
+    revalidatePath("/admin", "layout");
+    return NextResponse.json(saved);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Failed to save";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

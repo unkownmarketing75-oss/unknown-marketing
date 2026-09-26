@@ -1,0 +1,45 @@
+import type { HomeContent, SiteSettings } from "@/lib/cms/types";
+
+export const defaultHome: HomeContent = {
+  heroEyebrow: "",
+  heroLine1: "",
+  heroLine2: "",
+  heroSub: "",
+  brandHeadline: "",
+  brandCopy: "",
+  servicesHeading: "",
+  servicesSub: "",
+  workEyebrow: "",
+  workHeadline: "",
+  whyHeadline: "",
+  industriesHeadline: "",
+  aboutEyebrow: "",
+  aboutHeadline: "",
+  aboutCopy: "",
+  clientsHeadline: "",
+  ctaHeadline: "",
+  ctaTagline: "",
+  showServices: false,
+  showWork: false,
+  showWhy: false,
+  showIndustries: false,
+  showNumbers: false,
+  showAbout: false,
+  showClients: false,
+  showCta: false,
+};
+
+export const defaultSite: SiteSettings = {
+  name: "UNKNOWN Marketing Solution",
+  tagline: "",
+  email: "",
+  phone: "",
+  location: "",
+  keywords: [],
+  social: {
+    instagram: "",
+    linkedin: "",
+    facebook: "",
+    tiktok: "",
+  },
+};

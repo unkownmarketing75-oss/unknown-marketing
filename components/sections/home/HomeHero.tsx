@@ -16,10 +16,10 @@ type HomeHeroProps = {
  * Cinematic hero — Active Theory immersion + Basement typography scale.
  */
 export function HomeHero({
-  eyebrow = "Marketing · Branding · Digital · Experience",
-  line1 = "Ideas Beyond",
-  line2 = "the Obvious.",
-  sub = "Strategy, creativity and technology — shaped into brands that feel inevitable.",
+  eyebrow = "",
+  line1 = "",
+  line2 = "",
+  sub = "",
 }: HomeHeroProps) {
   const root = useRef<HTMLElement>(null);
 
@@ -59,10 +59,10 @@ export function HomeHero({
     >
       <div className="hero-media absolute inset-0">
         <div
-          className="hero-media-inner absolute inset-[-12%] opacity-45"
+          className="hero-media-inner absolute inset-[-12%] opacity-50"
           style={{
             backgroundImage:
-              "linear-gradient(115deg, rgba(191,153,144,0.35), transparent 42%), url(https://picsum.photos/seed/unknown-cinematic/2400/1600)",
+              "radial-gradient(ellipse at 30% 40%, rgba(191,153,144,0.35), transparent 55%), linear-gradient(160deg, #2a2a2a 0%, #212121 45%, #1a1a1a 100%)",
             backgroundSize: "cover",
             backgroundPosition: "center",
           }}

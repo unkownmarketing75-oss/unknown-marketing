@@ -8,7 +8,8 @@ import {
   getTeam,
 } from "@/lib/content";
 import { hasCloudinary } from "@/lib/cloudinary";
-import { hasSupabase } from "@/lib/supabase/client";
+import { hasSupabase, hasSupabaseServiceRole } from "@/lib/supabase/client";
+import { cmsBackend } from "@/lib/cms/store";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 
 export const dynamic = "force-dynamic";
@@ -75,8 +76,12 @@ export default async function AdminDashboard() {
       cards={cards}
       metaUpdatedAt={meta.updatedAt}
       status={{
-        cms: "Local JSON",
-        supabase: hasSupabase() ? "Connected" : "Optional",
+        cms: cmsBackend() === "supabase" ? "Supabase" : "Local JSON",
+        supabase: hasSupabaseServiceRole()
+          ? "Connected"
+          : hasSupabase()
+            ? "Missing service role"
+            : "Not configured",
         cloudinary: hasCloudinary() ? "Connected" : "Not configured",
       }}
     />

@@ -29,7 +29,7 @@ function emptyProject(): Project {
     industry: "",
     services: [],
     filters: ["branding"],
-    coverImage: "https://picsum.photos/seed/new-project/1600/1000",
+    coverImage: "",
     challenge: "",
     objective: "",
     strategy: "",

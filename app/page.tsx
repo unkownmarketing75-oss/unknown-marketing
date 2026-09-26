@@ -33,6 +33,9 @@ export default async function HomePage() {
       getClients(),
     ]);
 
+  const hasBrand =
+    Boolean(home.brandHeadline?.trim()) || Boolean(home.brandCopy?.trim());
+
   return (
     <>
       <HomeHero
@@ -41,20 +44,24 @@ export default async function HomePage() {
         line2={home.heroLine2}
         sub={home.heroSub}
       />
-      <Marquee items={site.keywords} speed={28} className="bg-sand" />
-      <BrandStatement
-        headline={home.brandHeadline}
-        copy={home.brandCopy}
-        keywords={site.keywords}
-      />
-      {home.showServices && (
+      {site.keywords.length > 0 && (
+        <Marquee items={site.keywords} speed={28} className="bg-sand" />
+      )}
+      {hasBrand && (
+        <BrandStatement
+          headline={home.brandHeadline}
+          copy={home.brandCopy}
+          keywords={site.keywords}
+        />
+      )}
+      {home.showServices && services.length > 0 && (
         <HomeServices
           services={services}
           eyebrow={home.servicesSub}
           heading={home.servicesHeading}
         />
       )}
-      {home.showWork && (
+      {home.showWork && projects.length > 0 && (
         <SelectedWork
           projects={projects}
           eyebrow={home.workEyebrow}
@@ -62,24 +69,25 @@ export default async function HomePage() {
         />
       )}
       {home.showWhy && <WhyUnknown headline={home.whyHeadline} />}
-      {home.showIndustries && (
+      {home.showIndustries && industries.length > 0 && (
         <HomeIndustries
           industries={industries}
           headline={home.industriesHeadline}
         />
       )}
-      {home.showNumbers && <HomeNumbers stats={stats} />}
-      {home.showAbout && (
-        <AboutPreview
-          eyebrow={home.aboutEyebrow}
-          headline={home.aboutHeadline}
-          copy={home.aboutCopy}
-        />
-      )}
-      {home.showClients && (
+      {home.showNumbers && stats.length > 0 && <HomeNumbers stats={stats} />}
+      {home.showAbout &&
+        (home.aboutHeadline?.trim() || home.aboutCopy?.trim()) && (
+          <AboutPreview
+            eyebrow={home.aboutEyebrow}
+            headline={home.aboutHeadline}
+            copy={home.aboutCopy}
+          />
+        )}
+      {home.showClients && clients.length > 0 && (
         <HomeClients clients={clients} headline={home.clientsHeadline} />
       )}
-      {home.showCta && (
+      {home.showCta && (home.ctaHeadline?.trim() || home.ctaTagline?.trim()) && (
         <FinalCTA
           headline={home.ctaHeadline}
           tagline={home.ctaTagline}

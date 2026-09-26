@@ -1,75 +1,35 @@
 import { promises as fs } from "fs";
 import path from "path";
+import type { CmsCollection, CmsDatabase } from "@/lib/cms/types";
+import { defaultHome, defaultSite } from "@/lib/cms/defaults";
 import {
-  articles as seedArticles,
-  clients as seedClients,
-  industries as seedIndustries,
-  jobs as seedJobs,
-  projects as seedProjects,
-  services as seedServices,
-  siteConfig as seedSite,
-  siteStats as seedStats,
-  team as seedTeam,
-  testimonials as seedTestimonials,
-} from "@/lib/data/seed";
-import type { CmsCollection, CmsDatabase, HomeContent, SiteSettings } from "@/lib/cms/types";
+  hasSupabaseCms,
+  readCmsSupabase,
+  resetCmsSupabase,
+  setCollectionSupabase,
+  writeCmsSupabase,
+} from "@/lib/cms/supabase-store";
 
 const DATA_PATH = path.join(process.cwd(), "data", "cms.json");
 
-const defaultHome: HomeContent = {
-  heroEyebrow: "Marketing · Branding · Digital · Experience",
-  heroLine1: "Ideas Beyond",
-  heroLine2: "the Obvious.",
-  heroSub:
-    "Strategy, creativity and technology — shaped into brands that feel inevitable.",
-  brandHeadline: "More Than Marketing. A Smarter Way Forward.",
-  brandCopy:
-    "We bring strategy, creativity, technology and execution under one roof — turning ambitious ideas into meaningful brand experiences.",
-  servicesHeading: "From first idea to final execution.",
-  servicesSub: "What we do",
-  workEyebrow: "Selected work",
-  workHeadline: "Ideas We Turned Into Impact.",
-  whyHeadline: "We Don't Follow What's Obvious.",
-  industriesHeadline: "Built For Different Industries.",
-  aboutEyebrow: "About UNKNOWN",
-  aboutHeadline: "We're not just a marketing agency. We're your growth partner.",
-  aboutCopy:
-    "Strategy × Creativity × Technology — connected so ideas don't die between departments.",
-  clientsHeadline: "Brands That Believe In Ideas.",
-  ctaHeadline: "Ready to turn your ideas into real results?",
-  ctaTagline: "Ideas Beyond the Obvious.",
-  showServices: true,
-  showWork: true,
-  showWhy: true,
-  showIndustries: true,
-  showNumbers: true,
-  showAbout: true,
-  showClients: true,
-  showCta: true,
-};
-
 function defaultDb(): CmsDatabase {
   return {
-    services: structuredClone(seedServices),
-    projects: structuredClone(seedProjects),
-    industries: structuredClone(seedIndustries),
-    articles: structuredClone(seedArticles),
-    team: structuredClone(seedTeam),
-    clients: structuredClone(seedClients),
-    testimonials: structuredClone(seedTestimonials),
-    stats: structuredClone(seedStats),
-    jobs: structuredClone(seedJobs),
+    services: [],
+    projects: [],
+    industries: [],
+    articles: [],
+    team: [],
+    clients: [],
+    testimonials: [],
+    stats: [],
+    jobs: [],
     inquiries: [],
-    home: defaultHome,
+    home: { ...defaultHome },
     site: {
-      name: seedSite.name,
-      tagline: seedSite.tagline,
-      email: seedSite.email,
-      phone: seedSite.phone,
-      location: seedSite.location,
-      keywords: [...seedSite.keywords],
-      social: { ...seedSite.social },
-    } satisfies SiteSettings,
+      ...defaultSite,
+      keywords: [],
+      social: { ...defaultSite.social },
+    },
     updatedAt: new Date().toISOString(),
   };
 }
@@ -83,11 +43,10 @@ async function ensureFile(): Promise<void> {
   }
 }
 
-export async function readCms(): Promise<CmsDatabase> {
+async function readCmsLocal(): Promise<CmsDatabase> {
   await ensureFile();
   const raw = await fs.readFile(DATA_PATH, "utf8");
   const data = JSON.parse(raw) as CmsDatabase;
-  // Merge missing keys if schema grows
   const base = defaultDb();
   return {
     ...base,
@@ -97,11 +56,21 @@ export async function readCms(): Promise<CmsDatabase> {
   };
 }
 
-export async function writeCms(db: CmsDatabase): Promise<CmsDatabase> {
+async function writeCmsLocal(db: CmsDatabase): Promise<CmsDatabase> {
   await fs.mkdir(path.dirname(DATA_PATH), { recursive: true });
   const next = { ...db, updatedAt: new Date().toISOString() };
   await fs.writeFile(DATA_PATH, JSON.stringify(next, null, 2), "utf8");
   return next;
+}
+
+export async function readCms(): Promise<CmsDatabase> {
+  if (hasSupabaseCms()) return readCmsSupabase();
+  return readCmsLocal();
+}
+
+export async function writeCms(db: CmsDatabase): Promise<CmsDatabase> {
+  if (hasSupabaseCms()) return writeCmsSupabase(db);
+  return writeCmsLocal(db);
 }
 
 export async function getCollection<K extends CmsCollection>(
@@ -115,15 +84,20 @@ export async function setCollection<K extends CmsCollection>(
   key: K,
   value: CmsDatabase[K]
 ): Promise<CmsDatabase[K]> {
-  const db = await readCms();
+  if (hasSupabaseCms()) return setCollectionSupabase(key, value);
+  const db = await readCmsLocal();
   db[key] = value;
-  await writeCms(db);
+  await writeCmsLocal(db);
   return value;
 }
 
 export async function resetCms(): Promise<CmsDatabase> {
-  const db = defaultDb();
-  return writeCms(db);
+  if (hasSupabaseCms()) return resetCmsSupabase();
+  return writeCmsLocal(defaultDb());
 }
 
-export { DATA_PATH, defaultHome };
+export function cmsBackend(): "supabase" | "local" {
+  return hasSupabaseCms() ? "supabase" : "local";
+}
+
+export { DATA_PATH, defaultHome, defaultSite };

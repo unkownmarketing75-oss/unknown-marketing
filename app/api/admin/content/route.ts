@@ -19,8 +19,13 @@ function revalidateSite() {
 
 export async function GET(req: Request) {
   if (!assertAuth(req)) return unauthorized();
-  const db = await readCms();
-  return NextResponse.json(db);
+  try {
+    const db = await readCms();
+    return NextResponse.json(db);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Failed to read CMS";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
 
 export async function PUT(req: Request) {
@@ -29,14 +34,24 @@ export async function PUT(req: Request) {
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
-  const saved = await writeCms(body);
-  revalidateSite();
-  return NextResponse.json(saved);
+  try {
+    const saved = await writeCms(body);
+    revalidateSite();
+    return NextResponse.json(saved);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Failed to write CMS";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
 
 export async function DELETE(req: Request) {
   if (!assertAuth(req)) return unauthorized();
-  const saved = await resetCms();
-  revalidateSite();
-  return NextResponse.json(saved);
+  try {
+    const saved = await resetCms();
+    revalidateSite();
+    return NextResponse.json(saved);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Failed to clear CMS";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

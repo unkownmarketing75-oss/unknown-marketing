@@ -37,7 +37,7 @@ export function TeamEditor() {
                   name: "New Member",
                   position: "",
                   bio: "",
-                  photo: "https://picsum.photos/seed/team/600/800",
+                  photo: "",
                   order: data.length + 1,
                 },
               ]);

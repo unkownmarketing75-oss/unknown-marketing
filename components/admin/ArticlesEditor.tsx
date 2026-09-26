@@ -25,7 +25,7 @@ function empty(): Article {
     title: "New Article",
     excerpt: "",
     category: "marketing",
-    coverImage: "https://picsum.photos/seed/article/1200/800",
+    coverImage: "",
     author: "UNKNOWN",
     date: new Date().toISOString().slice(0, 10),
     content: "",

@@ -2,12 +2,10 @@
 
 Marketing agency website — Next.js (App Router), Supabase, Cloudinary, motion system.
 
-**Tagline:** Ideas Beyond the Obvious.
-
 ## Stack
 
 - Next.js 16 + React 19 + TypeScript + Tailwind CSS 4
-- Supabase (Postgres + Auth when configured)
+- Supabase (Postgres CMS + inquiries)
 - Cloudinary (media uploads)
 - GSAP ScrollTrigger, Framer Motion, Lenis
 
@@ -20,14 +18,15 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-The site runs on **seed/mock data** until env keys are added.
+Without Supabase keys the CMS uses local `data/cms.json` (gitignored).  
+With `SUPABASE_SERVICE_ROLE_KEY` set, Admin content persists in Supabase (needed for Railway).
 
 Admin CMS: [http://localhost:3000/admin](http://localhost:3000/admin)  
 Default demo password: `unknown-admin` (override with `ADMIN_DEMO_PASSWORD`).
 
 ## Environment
 
-Copy `.env.example` → `.env.local`:
+Copy `.env.example` → `.env.local` (same variables on Railway):
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=
@@ -40,14 +39,15 @@ CLOUDINARY_API_SECRET=
 NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
 
 ADMIN_DEMO_PASSWORD=unknown-admin
+ADMIN_SECRET=
 ```
 
-### Supabase
+### Supabase (required for production / Railway)
 
 1. Create a project at [supabase.com](https://supabase.com)
 2. Run [`supabase/schema.sql`](supabase/schema.sql) in the SQL editor
-3. Paste URL + anon/service keys into `.env.local`
-4. Create an Auth user for production admin (demo password still works for local gate)
+3. Add URL, anon key, and **service role** key to Railway / `.env.local`
+4. Service role is required for Admin CMS writes (cookie auth, not Supabase Auth)
 
 ### Cloudinary
 
@@ -57,17 +57,9 @@ ADMIN_DEMO_PASSWORD=unknown-admin
 
 ## Brand assets
 
-Transparent SVG logos live in `public/brand/`:
+Transparent logos live in `public/brand/`.
 
-- `logo-mark.svg` — U mark + star
-- `logo-wordmark.svg` — UNKNOWN wordmark
-- `logo-full.svg` — wordmark + MARKETING SOLUTION
-
-Colors: Charcoal `#212121`, Sand `#EBE4DE`, Blush `#F0DBD6`, Nude `#BF9990`, Mist `#B2B2B2` ([Coolors palette](https://coolors.co/212121-ebe4de-f0dbd6-bf9990-b2b2b2)).
-
-Typography: **Space Grotesk** (primary — modern & sharp), **Cormorant Garamond** (secondary — clean & elegant), **Outfit** (UI).
-
-Brand elements: Ideas · Strategy · Growth · Creativity · Possibilities.
+Colors: Charcoal `#212121`, Sand `#EBE4DE`, Blush `#F0DBD6`, Nude `#BF9990`, Mist `#B2B2B2`.
 
 ## Routes
 
@@ -82,15 +74,7 @@ Brand elements: Ideas · Strategy · Growth · Creativity · Possibilities.
 | `/clients` | Clients |
 | `/start-a-project` | Project brief form |
 | `/careers` | Careers |
-| `/privacy`, `/terms`, `/cookies` | Legal |
 | `/admin/*` | CMS |
-
-## Motion
-
-- Intro (session once): logo assemble → tagline → site
-- Scroll-pinned services morph (GSAP)
-- Reveals, magnetic CTAs, industry hover visuals
-- Respects `prefers-reduced-motion`
 
 ## Scripts
 

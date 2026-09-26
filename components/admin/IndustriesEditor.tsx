@@ -16,7 +16,7 @@ function empty(): Industry {
     title: "New Industry",
     description: "",
     capabilities: [],
-    visual: "https://picsum.photos/seed/industry/1200/800",
+    visual: "",
   };
 }
 

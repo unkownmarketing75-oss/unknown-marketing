@@ -7,13 +7,13 @@ export function ResetCmsButton() {
   const [status, setStatus] = useState("");
 
   const reset = async () => {
-    if (!confirm("Reset ALL CMS content to seed defaults?")) return;
-    setStatus("Resetting…");
+    if (!confirm("Clear ALL CMS content? This cannot be undone.")) return;
+    setStatus("Clearing…");
     const res = await fetch("/api/admin/content", {
       method: "DELETE",
       credentials: "include",
     });
-    setStatus(res.ok ? "Reset complete. Refresh the site." : "Reset failed.");
+    setStatus(res.ok ? "Cleared. Refresh the site." : "Clear failed.");
   };
 
   return (
@@ -25,7 +25,7 @@ export function ResetCmsButton() {
         whileTap={{ scale: 0.98 }}
         className="border border-sand/25 bg-transparent px-4 py-2.5 text-[11px] tracking-[0.15em] uppercase text-sand transition hover:border-nude hover:text-nude"
       >
-        Reset CMS to seed
+        Clear all CMS content
       </motion.button>
       {status && <p className="mt-3 text-xs text-sand/45">{status}</p>}
     </div>

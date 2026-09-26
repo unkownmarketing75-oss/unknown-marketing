@@ -1,14 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import { TextReveal } from "@/components/motion/TextReveal";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Magnetic } from "@/components/motion/Magnetic";
 
 export function AboutPreview({
-  eyebrow = "About UNKNOWN",
-  headline = "We’re not just a marketing agency. We’re your growth partner.",
-  copy = "Strategy × Creativity × Technology — connected so ideas don’t die between departments.",
+  eyebrow = "",
+  headline = "",
+  copy = "",
 }: {
   eyebrow?: string;
   headline?: string;
@@ -17,15 +16,8 @@ export function AboutPreview({
   return (
     <section className="bg-sand">
       <div className="mx-auto grid max-w-[var(--site-max)] lg:grid-cols-2">
-        <div className="relative min-h-[280px] overflow-hidden sm:min-h-[420px] lg:min-h-[720px]">
-          <Image
-            src="https://picsum.photos/seed/about-preview/1400/1600"
-            alt="UNKNOWN studio"
-            fill
-            className="scale-105 object-cover"
-            sizes="(max-width:1024px) 100vw, 50vw"
-          />
-          <div className="absolute inset-0 bg-charcoal/20" />
+        <div className="relative min-h-[280px] overflow-hidden bg-charcoal sm:min-h-[420px] lg:min-h-[720px]">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_40%,rgba(191,153,144,0.35),transparent_55%)]" />
         </div>
         <div className="flex flex-col justify-center px-[var(--page-pad)] py-14 sm:py-20 md:px-16 lg:px-20">
           <p className="eyebrow mb-6">{eyebrow}</p>
