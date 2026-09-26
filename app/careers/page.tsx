@@ -52,7 +52,11 @@ export default async function CareersPage() {
                 <div>
                   <h3 className="font-display text-2xl">{job.title}</h3>
                   <p className="mt-2 text-sm text-charcoal/55">
-                    {job.department} · {job.location} · {job.type}
+                    {job.department}
+                    {" \u00b7 "}
+                    {job.location}
+                    {" \u00b7 "}
+                    {job.type}
                   </p>
                   <p className="mt-3 max-w-xl text-charcoal/65">{job.description}</p>
                 </div>

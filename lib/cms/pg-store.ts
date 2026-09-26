@@ -30,8 +30,9 @@ function sql() {
   if (!global.__unknownPg) {
     global.__unknownPg = postgres(process.env.DATABASE_URL, {
       ssl: "require",
-      max: 5,
+      max: 1,
       idle_timeout: 20,
+      max_lifetime: 60 * 5,
       connect_timeout: 30,
       prepare: false,
     });

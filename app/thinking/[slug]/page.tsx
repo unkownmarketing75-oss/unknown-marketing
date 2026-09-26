@@ -9,9 +9,11 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 
 type Props = { params: Promise<{ slug: string }> };
 
+export const dynamic = "force-dynamic";
+
 export async function generateStaticParams() {
-  const articles = await getArticles();
-  return articles.map((a) => ({ slug: a.slug }));
+  // CMS-driven routes — generated on demand (avoids DB pool exhaustion at build)
+  return [];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

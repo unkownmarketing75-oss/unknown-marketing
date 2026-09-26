@@ -77,11 +77,23 @@ function backend(): "database" | "supabase" | "local" {
   return "local";
 }
 
+function isProductionBuild(): boolean {
+  return process.env.NEXT_PHASE === "phase-production-build";
+}
+
 export async function readCms(): Promise<CmsDatabase> {
+  // Never open DB connections during `next build` (Vercel workers exhaust the pool)
+  if (isProductionBuild()) return defaultDb();
+
   const mode = backend();
-  if (mode === "database") return readCmsPg();
-  if (mode === "supabase") return readCmsSupabase();
-  return readCmsLocal();
+  try {
+    if (mode === "database") return await readCmsPg();
+    if (mode === "supabase") return await readCmsSupabase();
+    return await readCmsLocal();
+  } catch (error) {
+    console.warn("[cms] read failed, using empty defaults:", error);
+    return defaultDb();
+  }
 }
 
 export async function writeCms(db: CmsDatabase): Promise<CmsDatabase> {
