@@ -1,11 +1,11 @@
--- UNKNOWN Marketing Solution — Supabase schema
--- Run in Supabase SQL editor (Dashboard → SQL).
--- Admin CMS writes require SUPABASE_SERVICE_ROLE_KEY (bypasses RLS).
+-- UNKNOWN Marketing CMS — isolated schema (safe on shared Supabase DBs)
+-- Run once against DATABASE_URL.
 
 create extension if not exists "pgcrypto";
 
--- Projects / case studies
-create table if not exists projects (
+create schema if not exists unknown_marketing;
+
+create table if not exists unknown_marketing.projects (
   id uuid primary key default gen_random_uuid(),
   slug text unique not null,
   title text not null,
@@ -27,7 +27,7 @@ create table if not exists projects (
   updated_at timestamptz default now()
 );
 
-create table if not exists services (
+create table if not exists unknown_marketing.services (
   id uuid primary key default gen_random_uuid(),
   slug text unique not null,
   title text not null,
@@ -41,7 +41,7 @@ create table if not exists services (
   sort_order int default 0
 );
 
-create table if not exists industries (
+create table if not exists unknown_marketing.industries (
   id uuid primary key default gen_random_uuid(),
   slug text unique not null,
   title text not null,
@@ -51,7 +51,7 @@ create table if not exists industries (
   published boolean default true
 );
 
-create table if not exists articles (
+create table if not exists unknown_marketing.articles (
   id uuid primary key default gen_random_uuid(),
   slug text unique not null,
   title text not null,
@@ -66,7 +66,7 @@ create table if not exists articles (
   created_at timestamptz default now()
 );
 
-create table if not exists team_members (
+create table if not exists unknown_marketing.team_members (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   position text default '',
@@ -76,7 +76,7 @@ create table if not exists team_members (
   published boolean default true
 );
 
-create table if not exists clients (
+create table if not exists unknown_marketing.clients (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   industry text default '',
@@ -84,7 +84,7 @@ create table if not exists clients (
   published boolean default true
 );
 
-create table if not exists testimonials (
+create table if not exists unknown_marketing.testimonials (
   id uuid primary key default gen_random_uuid(),
   quote text not null,
   name text default '',
@@ -93,7 +93,7 @@ create table if not exists testimonials (
   published boolean default true
 );
 
-create table if not exists site_stats (
+create table if not exists unknown_marketing.site_stats (
   id uuid primary key default gen_random_uuid(),
   label text not null,
   value text not null,
@@ -101,7 +101,7 @@ create table if not exists site_stats (
   sort_order int default 0
 );
 
-create table if not exists inquiries (
+create table if not exists unknown_marketing.inquiries (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   company text,
@@ -118,7 +118,7 @@ create table if not exists inquiries (
   created_at timestamptz default now()
 );
 
-create table if not exists jobs (
+create table if not exists unknown_marketing.jobs (
   id uuid primary key default gen_random_uuid(),
   title text not null,
   department text default '',
@@ -128,14 +128,13 @@ create table if not exists jobs (
   open boolean default true
 );
 
--- Homepage + site settings (JSON blobs matching the CMS editors)
-create table if not exists cms_settings (
+create table if not exists unknown_marketing.cms_settings (
   key text primary key,
   value jsonb not null default '{}'::jsonb,
   updated_at timestamptz default now()
 );
 
-insert into cms_settings (key, value)
+insert into unknown_marketing.cms_settings (key, value)
 values
   ('home', '{
     "heroEyebrow":"","heroLine1":"","heroLine2":"","heroSub":"",
@@ -156,68 +155,3 @@ values
     "social":{"instagram":"","linkedin":"","facebook":"","tiktok":""}
   }'::jsonb)
 on conflict (key) do nothing;
-
--- RLS
-alter table projects enable row level security;
-alter table services enable row level security;
-alter table industries enable row level security;
-alter table articles enable row level security;
-alter table team_members enable row level security;
-alter table clients enable row level security;
-alter table testimonials enable row level security;
-alter table site_stats enable row level security;
-alter table inquiries enable row level security;
-alter table jobs enable row level security;
-alter table cms_settings enable row level security;
-
--- Recreate policies safely
-drop policy if exists "Public read projects" on projects;
-drop policy if exists "Public read services" on services;
-drop policy if exists "Public read industries" on industries;
-drop policy if exists "Public read articles" on articles;
-drop policy if exists "Public read team" on team_members;
-drop policy if exists "Public read clients" on clients;
-drop policy if exists "Public read testimonials" on testimonials;
-drop policy if exists "Public read stats" on site_stats;
-drop policy if exists "Public read jobs" on jobs;
-drop policy if exists "Public read cms_settings" on cms_settings;
-drop policy if exists "Public insert inquiries" on inquiries;
-drop policy if exists "Admin all projects" on projects;
-drop policy if exists "Admin all services" on services;
-drop policy if exists "Admin all industries" on industries;
-drop policy if exists "Admin all articles" on articles;
-drop policy if exists "Admin all team" on team_members;
-drop policy if exists "Admin all clients" on clients;
-drop policy if exists "Admin all testimonials" on testimonials;
-drop policy if exists "Admin all stats" on site_stats;
-drop policy if exists "Admin all inquiries" on inquiries;
-drop policy if exists "Admin all jobs" on jobs;
-drop policy if exists "Admin all cms_settings" on cms_settings;
-
--- Public read for published content (anon key)
-create policy "Public read projects" on projects for select using (published = true);
-create policy "Public read services" on services for select using (published = true);
-create policy "Public read industries" on industries for select using (published = true);
-create policy "Public read articles" on articles for select using (published = true);
-create policy "Public read team" on team_members for select using (published = true);
-create policy "Public read clients" on clients for select using (published = true);
-create policy "Public read testimonials" on testimonials for select using (published = true);
-create policy "Public read stats" on site_stats for select using (verified = true);
-create policy "Public read jobs" on jobs for select using (open = true);
-create policy "Public read cms_settings" on cms_settings for select using (true);
-
--- Anyone can submit inquiries
-create policy "Public insert inquiries" on inquiries for insert with check (true);
-
--- Authenticated Supabase users (optional) — service role bypasses RLS for CMS cookie auth
-create policy "Admin all projects" on projects for all using (auth.role() = 'authenticated');
-create policy "Admin all services" on services for all using (auth.role() = 'authenticated');
-create policy "Admin all industries" on industries for all using (auth.role() = 'authenticated');
-create policy "Admin all articles" on articles for all using (auth.role() = 'authenticated');
-create policy "Admin all team" on team_members for all using (auth.role() = 'authenticated');
-create policy "Admin all clients" on clients for all using (auth.role() = 'authenticated');
-create policy "Admin all testimonials" on testimonials for all using (auth.role() = 'authenticated');
-create policy "Admin all stats" on site_stats for all using (auth.role() = 'authenticated');
-create policy "Admin all inquiries" on inquiries for all using (auth.role() = 'authenticated');
-create policy "Admin all jobs" on jobs for all using (auth.role() = 'authenticated');
-create policy "Admin all cms_settings" on cms_settings for all using (auth.role() = 'authenticated');

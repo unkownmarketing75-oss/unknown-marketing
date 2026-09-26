@@ -3,6 +3,13 @@ import path from "path";
 import type { CmsCollection, CmsDatabase } from "@/lib/cms/types";
 import { defaultHome, defaultSite } from "@/lib/cms/defaults";
 import {
+  hasDatabaseUrl,
+  readCmsPg,
+  resetCmsPg,
+  setCollectionPg,
+  writeCmsPg,
+} from "@/lib/cms/pg-store";
+import {
   hasSupabaseCms,
   readCmsSupabase,
   resetCmsSupabase,
@@ -63,13 +70,24 @@ async function writeCmsLocal(db: CmsDatabase): Promise<CmsDatabase> {
   return next;
 }
 
+/** Prefer DATABASE_URL → Supabase service role → local JSON */
+function backend(): "database" | "supabase" | "local" {
+  if (hasDatabaseUrl()) return "database";
+  if (hasSupabaseCms()) return "supabase";
+  return "local";
+}
+
 export async function readCms(): Promise<CmsDatabase> {
-  if (hasSupabaseCms()) return readCmsSupabase();
+  const mode = backend();
+  if (mode === "database") return readCmsPg();
+  if (mode === "supabase") return readCmsSupabase();
   return readCmsLocal();
 }
 
 export async function writeCms(db: CmsDatabase): Promise<CmsDatabase> {
-  if (hasSupabaseCms()) return writeCmsSupabase(db);
+  const mode = backend();
+  if (mode === "database") return writeCmsPg(db);
+  if (mode === "supabase") return writeCmsSupabase(db);
   return writeCmsLocal(db);
 }
 
@@ -84,7 +102,9 @@ export async function setCollection<K extends CmsCollection>(
   key: K,
   value: CmsDatabase[K]
 ): Promise<CmsDatabase[K]> {
-  if (hasSupabaseCms()) return setCollectionSupabase(key, value);
+  const mode = backend();
+  if (mode === "database") return setCollectionPg(key, value);
+  if (mode === "supabase") return setCollectionSupabase(key, value);
   const db = await readCmsLocal();
   db[key] = value;
   await writeCmsLocal(db);
@@ -92,12 +112,14 @@ export async function setCollection<K extends CmsCollection>(
 }
 
 export async function resetCms(): Promise<CmsDatabase> {
-  if (hasSupabaseCms()) return resetCmsSupabase();
+  const mode = backend();
+  if (mode === "database") return resetCmsPg();
+  if (mode === "supabase") return resetCmsSupabase();
   return writeCmsLocal(defaultDb());
 }
 
-export function cmsBackend(): "supabase" | "local" {
-  return hasSupabaseCms() ? "supabase" : "local";
+export function cmsBackend(): "database" | "supabase" | "local" {
+  return backend();
 }
 
 export { DATA_PATH, defaultHome, defaultSite };

@@ -76,12 +76,19 @@ export default async function AdminDashboard() {
       cards={cards}
       metaUpdatedAt={meta.updatedAt}
       status={{
-        cms: cmsBackend() === "supabase" ? "Supabase" : "Local JSON",
+        cms:
+          cmsBackend() === "database"
+            ? "Postgres (DATABASE_URL)"
+            : cmsBackend() === "supabase"
+              ? "Supabase"
+              : "Local JSON",
         supabase: hasSupabaseServiceRole()
           ? "Connected"
           : hasSupabase()
             ? "Missing service role"
-            : "Not configured",
+            : process.env.DATABASE_URL
+              ? "Using DATABASE_URL"
+              : "Not configured",
         cloudinary: hasCloudinary() ? "Connected" : "Not configured",
       }}
     />

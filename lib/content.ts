@@ -4,6 +4,7 @@ import {
   setCollection,
 } from "@/lib/cms/store";
 import type { HomeContent, SiteSettings } from "@/lib/cms/types";
+import { hasDatabaseUrl, insertInquiryPg } from "@/lib/cms/pg-store";
 import { hasSupabase, createServerClient } from "@/lib/supabase/client";
 import type {
   Article,
@@ -119,6 +120,14 @@ export async function getAllJobs(): Promise<Job[]> {
 export async function createInquiry(
   inquiry: Inquiry
 ): Promise<{ ok: boolean; id?: string }> {
+  if (hasDatabaseUrl()) {
+    try {
+      return await insertInquiryPg(inquiry);
+    } catch {
+      // fall through
+    }
+  }
+
   if (hasSupabase()) {
     const sb = createServerClient();
     if (sb) {

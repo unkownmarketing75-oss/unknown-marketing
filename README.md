@@ -18,8 +18,8 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Without Supabase keys the CMS uses local `data/cms.json` (gitignored).  
-With `SUPABASE_SERVICE_ROLE_KEY` set, Admin content persists in Supabase (needed for Railway).
+Without DB keys the CMS uses local `data/cms.json` (gitignored).  
+With `DATABASE_URL` set, Admin content persists in Postgres (recommended for Railway).
 
 Admin CMS: [http://localhost:3000/admin](http://localhost:3000/admin)  
 Default demo password: `unknown-admin` (override with `ADMIN_DEMO_PASSWORD`).
@@ -29,25 +29,24 @@ Default demo password: `unknown-admin` (override with `ADMIN_DEMO_PASSWORD`).
 Copy `.env.example` → `.env.local` (same variables on Railway):
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
 NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
 
+DATABASE_URL=
+
 ADMIN_DEMO_PASSWORD=unknown-admin
 ADMIN_SECRET=
 ```
 
-### Supabase (required for production / Railway)
+### Database (required for production / Railway)
 
-1. Create a project at [supabase.com](https://supabase.com)
-2. Run [`supabase/schema.sql`](supabase/schema.sql) in the SQL editor
-3. Add URL, anon key, and **service role** key to Railway / `.env.local`
-4. Service role is required for Admin CMS writes (cookie auth, not Supabase Auth)
+1. Set `DATABASE_URL` to your Postgres/Supabase **pooler** connection string
+2. Run [`supabase/schema.sql`](supabase/schema.sql) once (creates isolated schema `unknown_marketing` — safe on shared DBs)
+3. Set Cloudinary + admin vars on Railway
+
+Optional: `NEXT_PUBLIC_SUPABASE_*` / `SUPABASE_SERVICE_ROLE_KEY` if you prefer the Supabase JS client instead of `DATABASE_URL`.
 
 ### Cloudinary
 
