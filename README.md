@@ -19,14 +19,14 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000).
 
 Without DB keys the CMS uses local `data/cms.json` (gitignored).  
-With `DATABASE_URL` set, Admin content persists in Postgres (recommended for Railway).
+With `DATABASE_URL` set, Admin content persists in Postgres (recommended for Vercel).
 
 Admin CMS: [http://localhost:3000/admin](http://localhost:3000/admin)  
 Default demo password: `unknown-admin` (override with `ADMIN_DEMO_PASSWORD`).
 
 ## Environment
 
-Copy `.env.example` → `.env.local` (same variables on Railway):
+Copy `.env.example` → `.env.local` (same variables on Vercel):
 
 ```env
 CLOUDINARY_CLOUD_NAME=
@@ -40,11 +40,11 @@ ADMIN_DEMO_PASSWORD=unknown-admin
 ADMIN_SECRET=
 ```
 
-### Database (required for production / Railway)
+### Database (required for production / Vercel)
 
 1. Set `DATABASE_URL` to your Postgres/Supabase **pooler** connection string
 2. Run [`supabase/schema.sql`](supabase/schema.sql) once (creates isolated schema `unknown_marketing` — safe on shared DBs)
-3. Set Cloudinary + admin vars on Railway
+3. Set Cloudinary + admin vars on Vercel
 
 Optional: `NEXT_PUBLIC_SUPABASE_*` / `SUPABASE_SERVICE_ROLE_KEY` if you prefer the Supabase JS client instead of `DATABASE_URL`.
 
