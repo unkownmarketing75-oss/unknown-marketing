@@ -1,5 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { cache } from "react";
+import { revalidateTag, unstable_cache } from "next/cache";
 import type { CmsCollection, CmsDatabase } from "@/lib/cms/types";
 import { defaultHome, defaultSite } from "@/lib/cms/defaults";
 import {
@@ -77,30 +79,60 @@ function backend(): "database" | "supabase" | "local" {
   return "local";
 }
 
+const CMS_TAG = "cms";
+
 function isProductionBuild(): boolean {
   return process.env.NEXT_PHASE === "phase-production-build";
 }
 
-export async function readCms(): Promise<CmsDatabase> {
-  // Never open DB connections during `next build` (Vercel workers exhaust the pool)
-  if (isProductionBuild()) return defaultDb();
-
+async function readFromBackend(): Promise<CmsDatabase> {
   const mode = backend();
+  if (mode === "database") return readCmsPg();
+  if (mode === "supabase") return readCmsSupabase();
+  return readCmsLocal();
+}
+
+// Errors are thrown (not cached) so a transient DB failure never pins empty content.
+const readCachedCms = unstable_cache(readFromBackend, ["cms-db"], {
+  tags: [CMS_TAG],
+  revalidate: 3600,
+});
+
+/** Cached across requests and deduped within a request. Use for public rendering. */
+export const readCms = cache(async (): Promise<CmsDatabase> => {
   try {
-    if (mode === "database") return await readCmsPg();
-    if (mode === "supabase") return await readCmsSupabase();
-    return await readCmsLocal();
+    return await readCachedCms();
   } catch (error) {
+    if (isProductionBuild()) throw error;
     console.warn("[cms] read failed, using empty defaults:", error);
     return defaultDb();
+  }
+});
+
+/** Uncached read straight from the backend. Use for the admin editors. */
+export async function readCmsFresh(): Promise<CmsDatabase> {
+  return readFromBackend();
+}
+
+/** Must be called from a Route Handler or Server Action. */
+export function invalidateCms(): void {
+  try {
+    revalidateTag(CMS_TAG, { expire: 0 });
+  } catch (error) {
+    console.warn("[cms] cache invalidation skipped:", error);
   }
 }
 
 export async function writeCms(db: CmsDatabase): Promise<CmsDatabase> {
   const mode = backend();
-  if (mode === "database") return writeCmsPg(db);
-  if (mode === "supabase") return writeCmsSupabase(db);
-  return writeCmsLocal(db);
+  const saved =
+    mode === "database"
+      ? await writeCmsPg(db)
+      : mode === "supabase"
+        ? await writeCmsSupabase(db)
+        : await writeCmsLocal(db);
+  invalidateCms();
+  return saved;
 }
 
 export async function getCollection<K extends CmsCollection>(
@@ -115,19 +147,27 @@ export async function setCollection<K extends CmsCollection>(
   value: CmsDatabase[K]
 ): Promise<CmsDatabase[K]> {
   const mode = backend();
-  if (mode === "database") return setCollectionPg(key, value);
-  if (mode === "supabase") return setCollectionSupabase(key, value);
-  const db = await readCmsLocal();
-  db[key] = value;
-  await writeCmsLocal(db);
+  if (mode === "database") await setCollectionPg(key, value);
+  else if (mode === "supabase") await setCollectionSupabase(key, value);
+  else {
+    const db = await readCmsLocal();
+    db[key] = value;
+    await writeCmsLocal(db);
+  }
+  invalidateCms();
   return value;
 }
 
 export async function resetCms(): Promise<CmsDatabase> {
   const mode = backend();
-  if (mode === "database") return resetCmsPg();
-  if (mode === "supabase") return resetCmsSupabase();
-  return writeCmsLocal(defaultDb());
+  const saved =
+    mode === "database"
+      ? await resetCmsPg()
+      : mode === "supabase"
+        ? await resetCmsSupabase()
+        : await writeCmsLocal(defaultDb());
+  invalidateCms();
+  return saved;
 }
 
 export function cmsBackend(): "database" | "supabase" | "local" {

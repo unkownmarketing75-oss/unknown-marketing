@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import { getIndustries, getIndustry } from "@/lib/content";
 import { Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const dynamic = "force-dynamic";
-
 export async function generateStaticParams() {
-  return [];
+  return (await getIndustries()).map((i) => ({ slug: i.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -33,6 +31,7 @@ export default async function IndustryPage({ params }: Props) {
           fill
           className="object-cover opacity-45"
           sizes="100vw"
+          preload
         />
         <div className="relative z-10 mx-auto flex min-h-[50svh] max-w-[1400px] flex-col justify-end px-6 pb-14 pt-36 md:px-10">
           <Reveal>

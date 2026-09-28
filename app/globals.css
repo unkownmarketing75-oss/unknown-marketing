@@ -26,10 +26,10 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
-  --font-display: "Space Grotesk", system-ui, sans-serif;
-  --font-body: "Cormorant Garamond", "Times New Roman", serif;
-  --font-ui: "Outfit", system-ui, sans-serif;
-  --font-script: "Great Vibes", cursive;
+  --font-display: var(--ff-grotesk), system-ui, sans-serif;
+  --font-body: var(--ff-cormorant), "Times New Roman", serif;
+  --font-ui: var(--ff-outfit), system-ui, sans-serif;
+  --font-script: var(--ff-vibes), cursive;
   --breakpoint-xs: 390px;
   --breakpoint-3xl: 1920px;
   --breakpoint-4xl: 2560px;
@@ -55,7 +55,7 @@ html.lenis body {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: "Outfit", system-ui, sans-serif;
+  font-family: var(--ff-outfit), system-ui, sans-serif;
   font-weight: 300;
   overflow-x: hidden;
   min-width: 0;
@@ -116,7 +116,7 @@ h1,
 h2,
 h3,
 .font-display {
-  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-family: var(--ff-grotesk), system-ui, sans-serif;
   letter-spacing: -0.03em;
   font-weight: 700;
   overflow: visible;
@@ -142,18 +142,18 @@ h3,
 }
 
 .font-elegant {
-  font-family: "Cormorant Garamond", Georgia, serif;
+  font-family: var(--ff-cormorant), Georgia, serif;
   font-weight: 400;
   letter-spacing: 0.01em;
 }
 
 .font-script {
-  font-family: "Great Vibes", cursive;
+  font-family: var(--ff-vibes), cursive;
   font-weight: 400;
 }
 
 .eyebrow {
-  font-family: "Outfit", system-ui, sans-serif;
+  font-family: var(--ff-outfit), system-ui, sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.28em;
   text-transform: uppercase;
@@ -248,6 +248,21 @@ h3,
 }
 
 /* Admin CMS atmosphere */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-enter {
+  animation: page-enter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @keyframes admin-orb-float {
   0%,
   100% {

@@ -7,10 +7,8 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const dynamic = "force-dynamic";
-
 export async function generateStaticParams() {
-  return [];
+  return (await getServices()).map((s) => ({ slug: s.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

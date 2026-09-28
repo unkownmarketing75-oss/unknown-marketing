@@ -4,8 +4,6 @@ import { Reveal } from "@/components/motion/Reveal";
 import { ThinkingGrid } from "@/components/thinking/ThinkingGrid";
 
 export const metadata: Metadata = { title: "Thinking" };
-export const dynamic = "force-dynamic";
-
 export default async function ThinkingPage() {
   const articles = await getArticles();
 

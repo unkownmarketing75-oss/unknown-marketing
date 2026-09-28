@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProject, getProjects } from "@/lib/content";
@@ -8,10 +8,8 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const dynamic = "force-dynamic";
-
 export async function generateStaticParams() {
-  return [];
+  return (await getProjects()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -45,7 +43,7 @@ export default async function CaseStudyPage({ params }: Props) {
           alt={project.title}
           fill
           className="object-cover opacity-50"
-          priority
+          preload
           sizes="100vw"
         />
         <div className="relative z-10 mx-auto flex min-h-[70svh] max-w-[1400px] flex-col justify-end px-6 pb-16 pt-36 md:px-10">
@@ -90,7 +88,7 @@ export default async function CaseStudyPage({ params }: Props) {
         <div className="mx-auto max-w-[1400px] px-6 md:px-10 grid gap-6 md:grid-cols-2">
           {project.gallery.map((src) => (
             <div key={src} className="relative aspect-[16/10] overflow-hidden">
-              <Image src={src} alt="" fill className="object-cover" sizes="50vw" />
+              <Image src={src} alt="" fill className="object-cover" sizes="(max-width:768px) 100vw, 50vw" />
             </div>
           ))}
         </div>

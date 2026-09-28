@@ -200,14 +200,12 @@ function mapInquiry(row: Record<string, unknown>): Inquiry {
   };
 }
 
-async function getSetting<T extends object>(key: string, fallback: T): Promise<T> {
-  const rows = await sql()`
-    select value from unknown_marketing.cms_settings where key = ${key} limit 1
-  `;
-  const value = rows[0]?.value;
+function mergeSetting<T extends object>(value: unknown, fallback: T): T {
   if (!value || typeof value !== "object") return { ...fallback };
   return { ...fallback, ...(value as object) } as T;
 }
+
+type Rows = Record<string, unknown>[];
 
 async function setSetting(key: string, value: unknown): Promise<void> {
   const db = sql();
@@ -221,69 +219,72 @@ async function setSetting(key: string, value: unknown): Promise<void> {
 }
 
 export async function readCmsPg(): Promise<CmsDatabase> {
-  const db = sql();
-  const [
-    services,
-    projects,
-    industries,
-    articles,
-    team,
-    clients,
-    testimonials,
-    stats,
-    jobs,
-    inquiries,
-    home,
-    site,
-    meta,
-  ] = await Promise.all([
-    db`select * from unknown_marketing.services order by sort_order asc`,
-    db`select * from unknown_marketing.projects order by updated_at desc nulls last`,
-    db`select * from unknown_marketing.industries order by title asc`,
-    db`select * from unknown_marketing.articles order by date desc nulls last`,
-    db`select * from unknown_marketing.team_members order by sort_order asc`,
-    db`select * from unknown_marketing.clients order by name asc`,
-    db`select * from unknown_marketing.testimonials`,
-    db`select * from unknown_marketing.site_stats order by sort_order asc`,
-    db`select * from unknown_marketing.jobs order by title asc`,
-    db`select * from unknown_marketing.inquiries order by created_at desc`,
-    getSetting<HomeContent>("home", defaultHome),
-    getSetting<SiteSettings>("site", defaultSite),
-    db`select updated_at from unknown_marketing.cms_settings order by updated_at desc limit 1`,
-  ]);
+  const [row] = await sql()`
+    select
+      (select coalesce(json_agg(t order by t.sort_order), '[]') from unknown_marketing.services t) as services,
+      (select coalesce(json_agg(t order by t.updated_at desc nulls last), '[]') from unknown_marketing.projects t) as projects,
+      (select coalesce(json_agg(t order by t.title), '[]') from unknown_marketing.industries t) as industries,
+      (select coalesce(json_agg(t order by t.date desc nulls last), '[]') from unknown_marketing.articles t) as articles,
+      (select coalesce(json_agg(t order by t.sort_order), '[]') from unknown_marketing.team_members t) as team,
+      (select coalesce(json_agg(t order by t.name), '[]') from unknown_marketing.clients t) as clients,
+      (select coalesce(json_agg(t), '[]') from unknown_marketing.testimonials t) as testimonials,
+      (select coalesce(json_agg(t order by t.sort_order), '[]') from unknown_marketing.site_stats t) as stats,
+      (select coalesce(json_agg(t order by t.title), '[]') from unknown_marketing.jobs t) as jobs,
+      (select coalesce(json_agg(t order by t.created_at desc), '[]') from unknown_marketing.inquiries t) as inquiries,
+      (select value from unknown_marketing.cms_settings where key = 'home') as home,
+      (select value from unknown_marketing.cms_settings where key = 'site') as site,
+      (select max(updated_at) from unknown_marketing.cms_settings) as updated_at
+  `;
+
+  const home = mergeSetting<HomeContent>(row.home, defaultHome);
+  const site = mergeSetting<SiteSettings>(row.site, defaultSite);
+  const updatedAt = row.updated_at
+    ? new Date(row.updated_at as string | Date).toISOString()
+    : new Date().toISOString();
 
   return {
-    services: services.map((r) => mapService(r as Record<string, unknown>)),
-    projects: projects.map((r) => mapProject(r as Record<string, unknown>)),
-    industries: industries.map((r) => mapIndustry(r as Record<string, unknown>)),
-    articles: articles.map((r) => mapArticle(r as Record<string, unknown>)),
-    team: team.map((r) => mapTeam(r as Record<string, unknown>)),
-    clients: clients.map((r) => mapClient(r as Record<string, unknown>)),
-    testimonials: testimonials.map((r) =>
-      mapTestimonial(r as Record<string, unknown>)
-    ),
-    stats: stats.map((r) => mapStat(r as Record<string, unknown>)),
-    jobs: jobs.map((r) => mapJob(r as Record<string, unknown>)),
-    inquiries: inquiries.map((r) => mapInquiry(r as Record<string, unknown>)),
-    home: { ...defaultHome, ...home },
+    services: (row.services as Rows).map(mapService),
+    projects: (row.projects as Rows).map(mapProject),
+    industries: (row.industries as Rows).map(mapIndustry),
+    articles: (row.articles as Rows).map(mapArticle),
+    team: (row.team as Rows).map(mapTeam),
+    clients: (row.clients as Rows).map(mapClient),
+    testimonials: (row.testimonials as Rows).map(mapTestimonial),
+    stats: (row.stats as Rows).map(mapStat),
+    jobs: (row.jobs as Rows).map(mapJob),
+    inquiries: (row.inquiries as Rows).map(mapInquiry),
+    home,
     site: {
-      ...defaultSite,
       ...site,
       social: { ...defaultSite.social, ...(site.social || {}) },
       keywords: site.keywords || [],
     },
-    updatedAt: meta[0]?.updated_at
-      ? String(meta[0].updated_at)
-      : new Date().toISOString(),
+    updatedAt,
   };
+}
+
+async function replaceTable(table: string, rows: Rows): Promise<void> {
+  await sql().begin(async (tx) => {
+    await tx`delete from ${tx(table)}`;
+    if (rows.length) {
+      await tx`insert into ${tx(table)} ${tx(rows as never)}`;
+    }
+  });
+}
+
+function jsonb(value: unknown) {
+  const db = sql();
+  return db.json(value as Parameters<typeof db.json>[0]);
+}
+
+function rowId(id: string | undefined): string {
+  return isUuid(id) ? id! : crypto.randomUUID();
 }
 
 export async function setCollectionPg<K extends CmsCollection>(
   key: K,
   value: CmsDatabase[K]
 ): Promise<CmsDatabase[K]> {
-  const db = sql();
-
   switch (key) {
     case "home":
       await setSetting("home", value);
@@ -291,248 +292,164 @@ export async function setCollectionPg<K extends CmsCollection>(
     case "site":
       await setSetting("site", value);
       return value;
-    case "services": {
-      const items = value as ServiceItem[];
-      await db.begin(async (tx) => {
-        await tx`delete from unknown_marketing.services`;
-        for (let i = 0; i < items.length; i++) {
-          const item = items[i];
-          await tx`
-            insert into unknown_marketing.services (
-              slug, title, category, short_description, description,
-              offerings, process, faqs, published, sort_order
-            ) values (
-              ${item.slug}, ${item.title}, ${item.category},
-              ${item.shortDescription ?? ""}, ${item.description ?? ""},
-              ${item.offerings ?? []}, ${item.process ?? []},
-              ${tx.json((item.faqs ?? []) as Parameters<typeof tx.json>[0])},
-              true, ${i}
-            )
-          `;
-        }
-      });
+    case "services":
+      await replaceTable(
+        "unknown_marketing.services",
+        (value as ServiceItem[]).map((item, i) => ({
+          slug: item.slug,
+          title: item.title,
+          category: item.category,
+          short_description: item.shortDescription ?? "",
+          description: item.description ?? "",
+          offerings: item.offerings ?? [],
+          process: item.process ?? [],
+          faqs: jsonb(item.faqs ?? []),
+          published: true,
+          sort_order: i,
+        }))
+      );
       return value;
-    }
     case "projects": {
-      const items = value as Project[];
-      await db.begin(async (tx) => {
-        await tx`delete from unknown_marketing.projects`;
-        for (const item of items) {
-          await tx`
-            insert into unknown_marketing.projects (
-              slug, title, client, industry, services, filters, cover_image,
-              challenge, objective, strategy, idea, execution, results, gallery,
-              featured, published, updated_at
-            ) values (
-              ${item.slug}, ${item.title}, ${item.client}, ${item.industry},
-              ${item.services ?? []}, ${item.filters ?? []}, ${item.coverImage ?? ""},
-              ${item.challenge ?? ""}, ${item.objective ?? ""}, ${item.strategy ?? ""},
-              ${item.idea ?? ""}, ${item.execution ?? ""},
-              ${tx.json((item.results ?? []) as Parameters<typeof tx.json>[0])},
-              ${item.gallery ?? []},
-              ${Boolean(item.featured)}, ${Boolean(item.published)}, now()
-            )
-          `;
-        }
-      });
+      const now = Date.now();
+      await replaceTable(
+        "unknown_marketing.projects",
+        (value as Project[]).map((item, i) => ({
+          slug: item.slug,
+          title: item.title,
+          client: item.client,
+          industry: item.industry,
+          services: item.services ?? [],
+          filters: item.filters ?? [],
+          cover_image: item.coverImage ?? "",
+          challenge: item.challenge ?? "",
+          objective: item.objective ?? "",
+          strategy: item.strategy ?? "",
+          idea: item.idea ?? "",
+          execution: item.execution ?? "",
+          results: jsonb(item.results ?? []),
+          gallery: item.gallery ?? [],
+          featured: Boolean(item.featured),
+          published: Boolean(item.published),
+          updated_at: new Date(now - i),
+        }))
+      );
       return value;
     }
-    case "industries": {
-      const items = value as Industry[];
-      await db.begin(async (tx) => {
-        await tx`delete from unknown_marketing.industries`;
-        for (const item of items) {
-          await tx`
-            insert into unknown_marketing.industries (slug, title, description, capabilities, visual, published)
-            values (
-              ${item.slug}, ${item.title}, ${item.description ?? ""},
-              ${item.capabilities ?? []}, ${item.visual ?? ""}, true
-            )
-          `;
-        }
-      });
+    case "industries":
+      await replaceTable(
+        "unknown_marketing.industries",
+        (value as Industry[]).map((item) => ({
+          slug: item.slug,
+          title: item.title,
+          description: item.description ?? "",
+          capabilities: item.capabilities ?? [],
+          visual: item.visual ?? "",
+          published: true,
+        }))
+      );
       return value;
-    }
-    case "articles": {
-      const items = value as Article[];
-      await db.begin(async (tx) => {
-        await tx`delete from unknown_marketing.articles`;
-        for (const item of items) {
-          await tx`
-            insert into unknown_marketing.articles (
-              slug, title, excerpt, category, cover_image, author, date,
-              content, featured, published
-            ) values (
-              ${item.slug}, ${item.title}, ${item.excerpt ?? ""}, ${item.category},
-              ${item.coverImage ?? ""}, ${item.author ?? ""},
-              ${item.date || null}, ${item.content ?? ""},
-              ${Boolean(item.featured)}, ${Boolean(item.published)}
-            )
-          `;
-        }
-      });
+    case "articles":
+      await replaceTable(
+        "unknown_marketing.articles",
+        (value as Article[]).map((item) => ({
+          slug: item.slug,
+          title: item.title,
+          excerpt: item.excerpt ?? "",
+          category: item.category,
+          cover_image: item.coverImage ?? "",
+          author: item.author ?? "",
+          date: item.date || null,
+          content: item.content ?? "",
+          featured: Boolean(item.featured),
+          published: Boolean(item.published),
+        }))
+      );
       return value;
-    }
-    case "team": {
-      const items = value as TeamMember[];
-      await db.begin(async (tx) => {
-        await tx`delete from unknown_marketing.team_members`;
-        for (const item of items) {
-          if (isUuid(item.id)) {
-            await tx`
-              insert into unknown_marketing.team_members (id, name, position, bio, photo, sort_order, published)
-              values (
-                ${item.id}, ${item.name}, ${item.position ?? ""}, ${item.bio ?? ""},
-                ${item.photo ?? ""}, ${item.order ?? 0}, true
-              )
-            `;
-          } else {
-            await tx`
-              insert into unknown_marketing.team_members (name, position, bio, photo, sort_order, published)
-              values (
-                ${item.name}, ${item.position ?? ""}, ${item.bio ?? ""},
-                ${item.photo ?? ""}, ${item.order ?? 0}, true
-              )
-            `;
-          }
-        }
-      });
+    case "team":
+      await replaceTable(
+        "unknown_marketing.team_members",
+        (value as TeamMember[]).map((item) => ({
+          id: rowId(item.id),
+          name: item.name,
+          position: item.position ?? "",
+          bio: item.bio ?? "",
+          photo: item.photo ?? "",
+          sort_order: item.order ?? 0,
+          published: true,
+        }))
+      );
       return value;
-    }
-    case "clients": {
-      const items = value as Client[];
-      await db.begin(async (tx) => {
-        await tx`delete from unknown_marketing.clients`;
-        for (const item of items) {
-          if (isUuid(item.id)) {
-            await tx`
-              insert into unknown_marketing.clients (id, name, industry, logo, published)
-              values (${item.id}, ${item.name}, ${item.industry ?? ""}, ${item.logo ?? ""}, true)
-            `;
-          } else {
-            await tx`
-              insert into unknown_marketing.clients (name, industry, logo, published)
-              values (${item.name}, ${item.industry ?? ""}, ${item.logo ?? ""}, true)
-            `;
-          }
-        }
-      });
+    case "clients":
+      await replaceTable(
+        "unknown_marketing.clients",
+        (value as Client[]).map((item) => ({
+          id: rowId(item.id),
+          name: item.name,
+          industry: item.industry ?? "",
+          logo: item.logo ?? "",
+          published: true,
+        }))
+      );
       return value;
-    }
-    case "testimonials": {
-      const items = value as Testimonial[];
-      await db.begin(async (tx) => {
-        await tx`delete from unknown_marketing.testimonials`;
-        for (const item of items) {
-          if (isUuid(item.id)) {
-            await tx`
-              insert into unknown_marketing.testimonials (id, quote, name, position, company, published)
-              values (
-                ${item.id}, ${item.quote}, ${item.name ?? ""},
-                ${item.position ?? ""}, ${item.company ?? ""}, true
-              )
-            `;
-          } else {
-            await tx`
-              insert into unknown_marketing.testimonials (quote, name, position, company, published)
-              values (
-                ${item.quote}, ${item.name ?? ""}, ${item.position ?? ""},
-                ${item.company ?? ""}, true
-              )
-            `;
-          }
-        }
-      });
+    case "testimonials":
+      await replaceTable(
+        "unknown_marketing.testimonials",
+        (value as Testimonial[]).map((item) => ({
+          id: rowId(item.id),
+          quote: item.quote,
+          name: item.name ?? "",
+          position: item.position ?? "",
+          company: item.company ?? "",
+          published: true,
+        }))
+      );
       return value;
-    }
-    case "stats": {
-      const items = value as SiteStat[];
-      await db.begin(async (tx) => {
-        await tx`delete from unknown_marketing.site_stats`;
-        for (const item of items) {
-          if (isUuid(item.id)) {
-            await tx`
-              insert into unknown_marketing.site_stats (id, label, value, verified, sort_order)
-              values (
-                ${item.id}, ${item.label}, ${item.value},
-                ${Boolean(item.verified)}, ${item.order ?? 0}
-              )
-            `;
-          } else {
-            await tx`
-              insert into unknown_marketing.site_stats (label, value, verified, sort_order)
-              values (
-                ${item.label}, ${item.value},
-                ${Boolean(item.verified)}, ${item.order ?? 0}
-              )
-            `;
-          }
-        }
-      });
+    case "stats":
+      await replaceTable(
+        "unknown_marketing.site_stats",
+        (value as SiteStat[]).map((item) => ({
+          id: rowId(item.id),
+          label: item.label,
+          value: item.value,
+          verified: Boolean(item.verified),
+          sort_order: item.order ?? 0,
+        }))
+      );
       return value;
-    }
-    case "jobs": {
-      const items = value as Job[];
-      await db.begin(async (tx) => {
-        await tx`delete from unknown_marketing.jobs`;
-        for (const item of items) {
-          if (isUuid(item.id)) {
-            await tx`
-              insert into unknown_marketing.jobs (id, title, department, location, type, description, open)
-              values (
-                ${item.id}, ${item.title}, ${item.department ?? ""},
-                ${item.location ?? ""}, ${item.type ?? ""},
-                ${item.description ?? ""}, ${Boolean(item.open)}
-              )
-            `;
-          } else {
-            await tx`
-              insert into unknown_marketing.jobs (title, department, location, type, description, open)
-              values (
-                ${item.title}, ${item.department ?? ""}, ${item.location ?? ""},
-                ${item.type ?? ""}, ${item.description ?? ""}, ${Boolean(item.open)}
-              )
-            `;
-          }
-        }
-      });
+    case "jobs":
+      await replaceTable(
+        "unknown_marketing.jobs",
+        (value as Job[]).map((item) => ({
+          id: rowId(item.id),
+          title: item.title,
+          department: item.department ?? "",
+          location: item.location ?? "",
+          type: item.type ?? "",
+          description: item.description ?? "",
+          open: Boolean(item.open),
+        }))
+      );
       return value;
-    }
-    case "inquiries": {
-      const items = value as Inquiry[];
-      await db.begin(async (tx) => {
-        await tx`delete from unknown_marketing.inquiries`;
-        for (const item of items) {
-          if (isUuid(item.id)) {
-            await tx`
-              insert into unknown_marketing.inquiries (
-                id, name, company, email, phone, industry, website, location,
-                needs, description, budget, timeline, created_at
-              ) values (
-                ${item.id!}, ${item.name}, ${item.company ?? ""}, ${item.email},
-                ${item.phone ?? ""}, ${item.industry ?? ""}, ${item.website ?? ""},
-                ${item.location ?? ""}, ${item.needs ?? []}, ${item.description ?? ""},
-                ${item.budget ?? ""}, ${item.timeline ?? ""},
-                ${item.created_at ? new Date(item.created_at) : new Date()}
-              )
-            `;
-          } else {
-            await tx`
-              insert into unknown_marketing.inquiries (
-                name, company, email, phone, industry, website, location,
-                needs, description, budget, timeline
-              ) values (
-                ${item.name}, ${item.company ?? ""}, ${item.email},
-                ${item.phone ?? ""}, ${item.industry ?? ""}, ${item.website ?? ""},
-                ${item.location ?? ""}, ${item.needs ?? []}, ${item.description ?? ""},
-                ${item.budget ?? ""}, ${item.timeline ?? ""}
-              )
-            `;
-          }
-        }
-      });
+    case "inquiries":
+      await replaceTable(
+        "unknown_marketing.inquiries",
+        (value as Inquiry[]).map((item) => ({
+          id: rowId(item.id),
+          name: item.name,
+          company: item.company ?? "",
+          email: item.email,
+          phone: item.phone ?? "",
+          industry: item.industry ?? "",
+          website: item.website ?? "",
+          location: item.location ?? "",
+          needs: item.needs ?? [],
+          description: item.description ?? "",
+          budget: item.budget ?? "",
+          timeline: item.timeline ?? "",
+          created_at: item.created_at ? new Date(item.created_at) : new Date(),
+        }))
+      );
       return value;
-    }
     default:
       throw new Error(`Unknown collection: ${key}`);
   }

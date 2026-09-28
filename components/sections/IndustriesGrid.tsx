@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import { motion } from "framer-motion";
 import type { Industry } from "@/lib/types";
 import { SpotlightCard } from "@/components/motion/Interactive";
@@ -31,7 +31,7 @@ export function IndustriesGrid({ industries }: { industries: Industry[] }) {
                     alt={ind.title}
                     fill
                     className="img-zoom object-cover"
-                    sizes="50vw"
+                    sizes="(max-width:768px) 100vw, 50vw"
                   />
                 </div>
                 <div className="p-7 transition-colors duration-500 group-hover:bg-blush/30">

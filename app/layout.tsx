@@ -1,8 +1,43 @@
 import type { Metadata, Viewport } from "next";
+import {
+  Cormorant_Garamond,
+  Great_Vibes,
+  Outfit,
+  Space_Grotesk,
+} from "next/font/google";
 import { SiteShell } from "@/components/layout/SiteShell";
 import { Footer } from "@/components/layout/Footer";
 import { getSiteSettings } from "@/lib/content";
 import "./globals.css";
+
+const grotesk = Space_Grotesk({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--ff-grotesk",
+});
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--ff-outfit",
+});
+
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  display: "swap",
+  variable: "--ff-cormorant",
+  preload: false,
+});
+
+const vibes = Great_Vibes({
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  variable: "--ff-vibes",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: {
@@ -32,8 +67,6 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = "force-dynamic";
-
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -53,19 +86,10 @@ export default async function RootLayout({
   const site = await getSiteSettings();
 
   return (
-    <html lang="en" className="h-full antialiased">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Great+Vibes&family=Outfit:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html
+      lang="en"
+      className={`${grotesk.variable} ${outfit.variable} ${cormorant.variable} ${vibes.variable} h-full antialiased`}
+    >
       <body className="min-h-full flex flex-col bg-sand text-charcoal">
         <SiteShell footer={<Footer site={site} />}>{children}</SiteShell>
       </body>

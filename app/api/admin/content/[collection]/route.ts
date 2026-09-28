@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getTokenFromRequest, isValidAdminToken } from "@/lib/cms/auth";
-import { readCms, setCollection } from "@/lib/cms/store";
+import { readCmsFresh, setCollection } from "@/lib/cms/store";
 import type { CmsCollection, CmsDatabase } from "@/lib/cms/types";
 
 const COLLECTIONS: CmsCollection[] = [
@@ -37,7 +37,7 @@ export async function GET(
     return NextResponse.json({ error: "Unknown collection" }, { status: 404 });
   }
   try {
-    const db = await readCms();
+    const db = await readCmsFresh();
     return NextResponse.json(db[collection]);
   } catch (e) {
     const message = e instanceof Error ? e.message : "Failed to load";

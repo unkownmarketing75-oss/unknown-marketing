@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import { getClients, getTestimonials } from "@/lib/content";
 import { Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 
 export const metadata: Metadata = { title: "Clients" };
-export const dynamic = "force-dynamic";
-
 export default async function ClientsPage() {
   const [clients, testimonials] = await Promise.all([
     getClients(),

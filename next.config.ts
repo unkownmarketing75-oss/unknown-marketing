@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "picsum.photos" },
       { protocol: "https", hostname: "res.cloudinary.com" },
     ],
+    deviceSizes: [640, 828, 1080, 1440, 1920, 2560],
+    minimumCacheTTL: 2678400,
+  },
+  experimental: {
+    optimizePackageImports: ["framer-motion", "gsap"],
   },
 };
 

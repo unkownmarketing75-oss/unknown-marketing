@@ -1,5 +1,6 @@
 import {
   getCollection,
+  invalidateCms,
   readCms,
   setCollection,
 } from "@/lib/cms/store";
@@ -122,7 +123,9 @@ export async function createInquiry(
 ): Promise<{ ok: boolean; id?: string }> {
   if (hasDatabaseUrl()) {
     try {
-      return await insertInquiryPg(inquiry);
+      const result = await insertInquiryPg(inquiry);
+      invalidateCms();
+      return result;
     } catch {
       // fall through
     }
@@ -148,7 +151,10 @@ export async function createInquiry(
         })
         .select("id")
         .single();
-      if (!error && data) return { ok: true, id: data.id };
+      if (!error && data) {
+        invalidateCms();
+        return { ok: true, id: data.id };
+      }
     }
   }
 

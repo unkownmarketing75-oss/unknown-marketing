@@ -30,35 +30,37 @@ export function IntroAnimation({
     setShow(true);
 
     const timers = [
-      setTimeout(() => setPhase(1), 400),
-      setTimeout(() => setPhase(2), 1400),
-      setTimeout(() => setPhase(3), 2300),
-      setTimeout(() => setPhase(4), 3200),
-      setTimeout(() => {
-        sessionStorage.setItem(INTRO_KEY, "1");
-        setShow(false);
-        onDoneRef.current?.();
-      }, 4200),
+      setTimeout(() => setPhase(1), 100),
+      setTimeout(() => setPhase(2), 500),
+      setTimeout(() => setPhase(3), 850),
+      setTimeout(() => setPhase(4), 1150),
+      setTimeout(finish, 1700),
     ];
     return () => timers.forEach(clearTimeout);
   }, []);
+
+  function finish() {
+    sessionStorage.setItem(INTRO_KEY, "1");
+    setShow(false);
+    onDoneRef.current?.();
+  }
 
   return (
     <AnimatePresence>
       {show && (
         <motion.div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-charcoal text-sand"
-          exit={{ opacity: 0, transition: { duration: 0.6 } }}
+          exit={{ opacity: 0, transition: { duration: 0.4 } }}
+          onClick={finish}
         >
           <div className="relative text-center px-6">
             <motion.div
-              initial={{ opacity: 0, scale: 0.85, filter: "blur(12px)" }}
+              initial={{ opacity: 0, scale: 0.9 }}
               animate={{
                 opacity: phase >= 1 ? 1 : 0,
-                scale: phase >= 1 ? 1 : 0.85,
-                filter: phase >= 1 ? "blur(0px)" : "blur(12px)",
+                scale: phase >= 1 ? 1 : 0.9,
               }}
-              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="font-display text-5xl md:text-7xl tracking-tight"
             >
               UNKNOWN

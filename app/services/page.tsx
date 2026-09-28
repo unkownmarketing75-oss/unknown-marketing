@@ -5,8 +5,6 @@ import { Marquee } from "@/components/motion/Marquee";
 import { ServicesList } from "@/components/sections/ServicesList";
 
 export const metadata: Metadata = { title: "Services" };
-export const dynamic = "force-dynamic";
-
 export default async function ServicesPage() {
   const services = await getServices();
 

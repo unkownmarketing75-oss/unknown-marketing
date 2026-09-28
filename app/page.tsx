@@ -19,8 +19,6 @@ import { HomeClients } from "@/components/sections/home/HomeClients";
 import { FinalCTA } from "@/components/sections/home/FinalCTA";
 import { Marquee } from "@/components/motion/Marquee";
 
-export const dynamic = "force-dynamic";
-
 export default async function HomePage() {
   const [home, site, services, projects, industries, stats, clients] =
     await Promise.all([

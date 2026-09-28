@@ -1,19 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { compressImage, formatBytes } from "@/lib/image-compress";
 
 export default function AdminMediaPage() {
   const [status, setStatus] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
 
-  const onFile = async (file: File | null) => {
-    if (!file) return;
-    setStatus("Requesting signature…");
-    const signRes = await fetch("/api/cloudinary/sign", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ folder: "unknown/uploads" }),
-    });
+  const onFile = async (original: File | null) => {
+    if (!original) return;
+    setStatus("Optimizing…");
+    const [file, signRes] = await Promise.all([
+      compressImage(original),
+      fetch("/api/cloudinary/sign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ folder: "unknown/uploads" }),
+      }),
+    ]);
     const sign = await signRes.json();
     if (!signRes.ok) {
       setStatus(
@@ -23,7 +27,11 @@ export default function AdminMediaPage() {
       return;
     }
 
-    setStatus("Uploading…");
+    setStatus(
+      file === original
+        ? `Uploading ${formatBytes(file.size)}…`
+        : `Uploading ${formatBytes(file.size)} (optimized from ${formatBytes(original.size)})…`
+    );
     const form = new FormData();
     form.append("file", file);
     form.append("api_key", sign.apiKey);

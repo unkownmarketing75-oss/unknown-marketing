@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import type { Article, ArticleCategory } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
@@ -38,7 +38,7 @@ export function ThinkingGrid({ articles }: { articles: Article[] }) {
                 alt={featured.title}
                 fill
                 className="object-cover transition duration-700 group-hover:scale-105"
-                sizes="50vw"
+                sizes="(max-width:768px) 100vw, 50vw"
               />
             </div>
             <div className="flex flex-col justify-center">
@@ -82,7 +82,7 @@ export function ThinkingGrid({ articles }: { articles: Article[] }) {
                   alt={a.title}
                   fill
                   className="object-cover transition duration-700 group-hover:scale-105"
-                  sizes="33vw"
+                  sizes="(max-width:768px) 100vw, 33vw"
                 />
               </div>
               <p className="eyebrow mb-2">{a.category}</p>

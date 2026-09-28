@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import type { Client } from "@/lib/types";
 import { motion } from "framer-motion";
 import { TextReveal } from "@/components/motion/TextReveal";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Industry } from "@/lib/types";
@@ -90,7 +90,7 @@ export function HomeIndustries({
                   alt={current.title}
                   fill
                   className="object-cover opacity-80"
-                  sizes="50vw"
+                  sizes="(max-width:768px) 100vw, 50vw"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/25 to-transparent" />
                 <motion.div

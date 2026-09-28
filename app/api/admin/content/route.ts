@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getTokenFromRequest, isValidAdminToken } from "@/lib/cms/auth";
-import { readCms, resetCms, writeCms } from "@/lib/cms/store";
+import { readCmsFresh, resetCms, writeCms } from "@/lib/cms/store";
 import type { CmsDatabase } from "@/lib/cms/types";
 import { mockDb } from "@/lib/data/mock";
 
@@ -21,7 +21,7 @@ function revalidateSite() {
 export async function GET(req: Request) {
   if (!assertAuth(req)) return unauthorized();
   try {
-    const db = await readCms();
+    const db = await readCmsFresh();
     return NextResponse.json(db);
   } catch (e) {
     const message = e instanceof Error ? e.message : "Failed to read CMS";

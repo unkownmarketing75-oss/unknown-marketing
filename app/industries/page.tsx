@@ -4,8 +4,6 @@ import { TextReveal } from "@/components/motion/TextReveal";
 import { IndustriesGrid } from "@/components/sections/IndustriesGrid";
 
 export const metadata: Metadata = { title: "Industries" };
-export const dynamic = "force-dynamic";
-
 export default async function IndustriesPage() {
   const industries = await getIndustries();
 

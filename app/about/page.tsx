@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import { getSiteSettings, getTeam } from "@/lib/content";
 import { Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -9,8 +9,6 @@ import { BrandElementsRow } from "@/components/brand/BrandElements";
 export const metadata: Metadata = {
   title: "About",
 };
-export const dynamic = "force-dynamic";
-
 const approach = [
   "Discover",
   "Define",
@@ -165,7 +163,7 @@ export default async function AboutPage() {
                       alt={m.name}
                       fill
                       className="object-cover transition duration-700 group-hover:scale-105"
-                      sizes="25vw"
+                      sizes="(max-width:768px) 50vw, 25vw"
                     />
                     <div className="absolute inset-0 bg-charcoal/0 group-hover:bg-charcoal/70 transition flex items-end p-5 opacity-0 group-hover:opacity-100">
                       <p className="text-sand text-sm leading-relaxed">{m.bio}</p>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/CmsImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getArticle, getArticles } from "@/lib/content";
@@ -9,11 +9,8 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const dynamic = "force-dynamic";
-
 export async function generateStaticParams() {
-  // CMS-driven routes — generated on demand (avoids DB pool exhaustion at build)
-  return [];
+  return (await getArticles()).map((a) => ({ slug: a.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -55,7 +52,7 @@ export default async function ArticlePage({ params }: Props) {
             fill
             className="object-cover"
             sizes="100vw"
-            priority
+            preload
           />
         </div>
       </div>
