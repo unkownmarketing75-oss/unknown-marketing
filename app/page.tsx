@@ -41,6 +41,8 @@ export default async function HomePage() {
         line1={home.heroLine1}
         line2={home.heroLine2}
         sub={home.heroSub}
+        image={home.heroImage}
+        imageMobile={home.heroImageMobile}
       />
       {site.keywords.length > 0 && (
         <Marquee items={site.keywords} speed={28} className="bg-sand" />

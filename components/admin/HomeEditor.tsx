@@ -11,7 +11,12 @@ import {
   textareaClass,
   useCmsCollection,
 } from "@/components/admin/CmsHooks";
+import { ImageUploadField } from "@/components/admin/ImageUploadField";
 import { motion } from "framer-motion";
+
+const HERO_OVERLAY = (
+  <div className="absolute inset-0 bg-gradient-to-b from-charcoal/30 via-charcoal/40 to-charcoal/90" />
+);
 
 const TEXT_FIELDS: { key: keyof HomeContent; label: string; multiline?: boolean }[] = [
   { key: "heroEyebrow", label: "Hero eyebrow" },
@@ -100,6 +105,36 @@ export function HomeEditor() {
               {t.label}
             </motion.label>
           ))}
+        </div>
+      </AdminPanel>
+
+      <AdminPanel className="mb-8">
+        <h2 className="mb-2 text-[11px] tracking-[0.2em] uppercase text-charcoal/40">
+          Hero photo
+        </h2>
+        <p className="mb-6 max-w-3xl text-sm text-charcoal/55">
+          The hero fills the whole screen, so photos are cropped to fit. Keep the subject near
+          the centre and the lower-left calm, because the headline sits there.
+        </p>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <ImageUploadField
+            label="Desktop & tablet"
+            value={data.heroImage}
+            onChange={(url) => set("heroImage", url)}
+            ratio={[16, 9]}
+            recommended={{ width: 2400, height: 1350 }}
+            overlay={HERO_OVERLAY}
+          />
+          <ImageUploadField
+            label="Phone (optional)"
+            value={data.heroImageMobile}
+            onChange={(url) => set("heroImageMobile", url)}
+            ratio={[9, 16]}
+            recommended={{ width: 1080, height: 1920 }}
+            previewWidth="220px"
+            overlay={HERO_OVERLAY}
+            hint="Portrait crop for phones. If empty, phones use the desktop photo cropped to the centre."
+          />
         </div>
       </AdminPanel>
 

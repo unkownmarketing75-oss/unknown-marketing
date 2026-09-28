@@ -16,6 +16,8 @@ export interface HomeContent {
   heroLine1: string;
   heroLine2: string;
   heroSub: string;
+  heroImage: string;
+  heroImageMobile: string;
   brandHeadline: string;
   brandCopy: string;
   servicesHeading: string;

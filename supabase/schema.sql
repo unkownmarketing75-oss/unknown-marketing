@@ -137,7 +137,7 @@ create table if not exists unknown_marketing.cms_settings (
 insert into unknown_marketing.cms_settings (key, value)
 values
   ('home', '{
-    "heroEyebrow":"","heroLine1":"","heroLine2":"","heroSub":"",
+    "heroEyebrow":"","heroLine1":"","heroLine2":"","heroSub":"","heroImage":"","heroImageMobile":"",
     "brandHeadline":"","brandCopy":"",
     "servicesHeading":"","servicesSub":"",
     "workEyebrow":"","workHeadline":"",

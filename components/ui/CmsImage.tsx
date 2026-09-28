@@ -1,6 +1,6 @@
 "use client";
 
-import Image, { type ImageLoaderProps, type ImageProps } from "next/image";
+import Image, { type ImageLoader, type ImageLoaderProps, type ImageProps } from "next/image";
 
 const CLOUDINARY_UPLOAD =
   /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/;
@@ -11,11 +11,14 @@ function cloudinaryLoader({ src, width, quality }: ImageLoaderProps): string {
   return `${base}f_auto,q_${quality ?? "auto"},c_limit,w_${width}/${rest}`;
 }
 
+/** Loader to pass to `next/image` / `getImageProps` for a CMS image URL. */
+export function cmsImageLoader(src: string): ImageLoader | undefined {
+  return CLOUDINARY_UPLOAD.test(src) ? cloudinaryLoader : undefined;
+}
+
 export default function CmsImage({ alt, ...props }: ImageProps) {
   const src = typeof props.src === "string" ? props.src : null;
   if (src === "") return null;
-  if (src && CLOUDINARY_UPLOAD.test(src)) {
-    return <Image alt={alt} {...props} loader={cloudinaryLoader} />;
-  }
-  return <Image alt={alt} {...props} />;
+  const loader = src ? cmsImageLoader(src) : undefined;
+  return <Image alt={alt} {...props} loader={loader ?? props.loader} />;
 }

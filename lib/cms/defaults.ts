@@ -5,6 +5,8 @@ export const defaultHome: HomeContent = {
   heroLine1: "",
   heroLine2: "",
   heroSub: "",
+  heroImage: "",
+  heroImageMobile: "",
   brandHeadline: "",
   brandCopy: "",
   servicesHeading: "",

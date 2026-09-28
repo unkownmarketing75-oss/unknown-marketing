@@ -1,16 +1,46 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { getImageProps } from "next/image";
 import gsap from "gsap";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Magnetic } from "@/components/motion/Magnetic";
+import { cmsImageLoader } from "@/components/ui/CmsImage";
 
 type HomeHeroProps = {
   eyebrow?: string;
   line1?: string;
   line2?: string;
   sub?: string;
+  image?: string;
+  imageMobile?: string;
 };
+
+/** Desktop photo everywhere, swapped for the portrait crop on phones when provided. */
+function HeroPicture({ desktop, mobile }: { desktop: string; mobile?: string }) {
+  const common = {
+    alt: "",
+    fill: true,
+    sizes: "100vw",
+    loading: "eager",
+    fetchPriority: "high",
+  } as const;
+  const {
+    props: { srcSet: desktopSet, ...rest },
+  } = getImageProps({ ...common, src: desktop, loader: cmsImageLoader(desktop) });
+  const mobileSet =
+    mobile && mobile !== desktop
+      ? getImageProps({ ...common, src: mobile, loader: cmsImageLoader(mobile) }).props.srcSet
+      : undefined;
+
+  return (
+    <picture>
+      {mobileSet && <source media="(max-width: 767px)" srcSet={mobileSet} sizes="100vw" />}
+      {/* eslint-disable-next-line jsx-a11y/alt-text */}
+      <img {...rest} srcSet={desktopSet} className="object-cover" />
+    </picture>
+  );
+}
 
 /**
  * Cinematic hero — Active Theory immersion + Basement typography scale.
@@ -20,8 +50,11 @@ export function HomeHero({
   line1 = "",
   line2 = "",
   sub = "",
+  image = "",
+  imageMobile = "",
 }: HomeHeroProps) {
   const root = useRef<HTMLElement>(null);
+  const heroSrc = image || imageMobile;
 
   useEffect(() => {
     const el = root.current;
@@ -35,7 +68,7 @@ export function HomeHero({
         .from(".hero-line", { yPercent: 110, duration: 1.15, stagger: 0.12 }, "-=0.55")
         .from(".hero-sub", { y: 28, opacity: 0, duration: 0.9 }, "-=0.55")
         .from(".hero-cta", { y: 20, opacity: 0, duration: 0.8 }, "-=0.5")
-        .from(".hero-media", { scale: 1.12, opacity: 0, duration: 1.4 }, 0);
+        .from(".hero-media", { scale: 1.12, duration: 1.4 }, 0);
 
       gsap.to(".hero-media-inner", {
         yPercent: 18,
@@ -58,16 +91,28 @@ export function HomeHero({
       className="hero-compact relative min-h-[100svh] min-h-[100dvh] overflow-hidden bg-charcoal text-sand"
     >
       <div className="hero-media absolute inset-0">
+        {heroSrc ? (
+          <div className="hero-media-inner absolute inset-[-12%]">
+            <HeroPicture desktop={heroSrc} mobile={imageMobile} />
+          </div>
+        ) : (
+          <div
+            className="hero-media-inner absolute inset-[-12%] opacity-50"
+            style={{
+              backgroundImage:
+                "radial-gradient(ellipse at 30% 40%, rgba(191,153,144,0.35), transparent 55%), linear-gradient(160deg, #2a2a2a 0%, #212121 45%, #1a1a1a 100%)",
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }}
+          />
+        )}
         <div
-          className="hero-media-inner absolute inset-[-12%] opacity-50"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 30% 40%, rgba(191,153,144,0.35), transparent 55%), linear-gradient(160deg, #2a2a2a 0%, #212121 45%, #1a1a1a 100%)",
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
+          className={`absolute inset-0 bg-gradient-to-b ${
+            heroSrc
+              ? "from-charcoal/30 via-charcoal/40 to-charcoal/90"
+              : "from-charcoal/40 via-charcoal/55 to-charcoal"
+          }`}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-charcoal/40 via-charcoal/55 to-charcoal" />
       </div>
 
       <div className="site-container relative z-10 flex min-h-[100svh] min-h-[100dvh] flex-col justify-end pb-12 pt-28 sm:pb-16 sm:pt-32 md:pb-24 md:pt-36">

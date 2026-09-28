@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { compressImage, formatBytes } from "@/lib/image-compress";
+import { formatBytes } from "@/lib/image-compress";
+import { CloudinaryNotConfiguredError, uploadToCloudinary } from "@/lib/upload";
 
 export default function AdminMediaPage() {
   const [status, setStatus] = useState("");
@@ -9,46 +10,20 @@ export default function AdminMediaPage() {
 
   const onFile = async (original: File | null) => {
     if (!original) return;
-    setStatus("Optimizing…");
-    const [file, signRes] = await Promise.all([
-      compressImage(original),
-      fetch("/api/cloudinary/sign", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ folder: "unknown/uploads" }),
-      }),
-    ]);
-    const sign = await signRes.json();
-    if (!signRes.ok) {
+    setStatus("Optimizing and uploading…");
+    try {
+      const result = await uploadToCloudinary(original);
+      setPreview(result.url);
       setStatus(
-        "Cloudinary not configured. Add CLOUDINARY_* keys to .env.local — using local preview only."
+        result.bytes < result.originalBytes
+          ? `Uploaded ${formatBytes(result.bytes)} (optimized from ${formatBytes(result.originalBytes)}): ${result.url}`
+          : `Uploaded: ${result.url}`
       );
-      setPreview(URL.createObjectURL(file));
-      return;
-    }
-
-    setStatus(
-      file === original
-        ? `Uploading ${formatBytes(file.size)}…`
-        : `Uploading ${formatBytes(file.size)} (optimized from ${formatBytes(original.size)})…`
-    );
-    const form = new FormData();
-    form.append("file", file);
-    form.append("api_key", sign.apiKey);
-    form.append("timestamp", String(sign.timestamp));
-    form.append("signature", sign.signature);
-    form.append("folder", sign.folder);
-
-    const upload = await fetch(
-      `https://api.cloudinary.com/v1_1/${sign.cloudName}/auto/upload`,
-      { method: "POST", body: form }
-    );
-    const data = await upload.json();
-    if (data.secure_url) {
-      setPreview(data.secure_url);
-      setStatus("Uploaded: " + data.secure_url);
-    } else {
-      setStatus("Upload failed");
+    } catch (e) {
+      if (e instanceof CloudinaryNotConfiguredError) {
+        setPreview(URL.createObjectURL(original));
+      }
+      setStatus(e instanceof Error ? e.message : "Upload failed");
     }
   };
 

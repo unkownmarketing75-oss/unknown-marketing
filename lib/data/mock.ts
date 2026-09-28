@@ -564,6 +564,8 @@ export const mockHome: HomeContent = {
   heroLine2: "the Obvious.",
   heroSub:
     "Strategy, creativity and technology — shaped into brands that feel inevitable.",
+  heroImage: "https://picsum.photos/seed/unknown-hero/2400/1350",
+  heroImageMobile: "https://picsum.photos/seed/unknown-hero-m/1080/1920",
   brandHeadline: "More Than Marketing. A Smarter Way Forward.",
   brandCopy:
     "We bring strategy, creativity, technology and execution under one roof — turning ambitious ideas into meaningful brand experiences.",
