@@ -30,9 +30,11 @@ export default async function AdminInquiriesPage() {
                 Needs: {inq.needs.join(", ") || "—"}
               </p>
               <p className="mt-3 text-charcoal/70">{inq.description}</p>
-              <p className="mt-2 text-sm text-charcoal/50">
-                Budget: {inq.budget || "—"} · Timeline: {inq.timeline || "—"}
-              </p>
+              {(inq.budget || inq.timeline) && (
+                <p className="mt-2 text-sm text-charcoal/50">
+                  Budget: {inq.budget || "—"} · Timeline: {inq.timeline || "—"}
+                </p>
+              )}
             </li>
           ))}
         </ul>

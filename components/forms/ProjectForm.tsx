@@ -15,16 +15,7 @@ const needsOptions = [
   "Something Else",
 ];
 
-const budgets = [
-  "Under $10k",
-  "$10k – $25k",
-  "$25k – $50k",
-  "$50k – $100k",
-  "$100k+",
-  "Not sure yet",
-];
-
-const timelines = ["ASAP", "1–3 Months", "3–6 Months", "6+ Months"];
+const TOTAL_STEPS = 4;
 
 export function ProjectForm() {
   const [step, setStep] = useState(1);
@@ -41,8 +32,6 @@ export function ProjectForm() {
     location: "",
     needs: [] as string[],
     description: "",
-    budget: "",
-    timeline: "",
   });
 
   const update = (key: string, value: string | string[]) =>
@@ -86,7 +75,7 @@ export function ProjectForm() {
 
   return (
     <div className="border border-charcoal/10 bg-white/40 p-5 sm:p-6 md:p-10">
-      <p className="eyebrow mb-6 sm:mb-8">Step 0{step} of 06</p>
+      <p className="eyebrow mb-6 sm:mb-8">Step 0{step} of 0{TOTAL_STEPS}</p>
 
       {step === 1 && (
         <fieldset className="space-y-5">
@@ -176,49 +165,6 @@ export function ProjectForm() {
         </fieldset>
       )}
 
-      {step === 5 && (
-        <fieldset>
-          <legend className="font-display text-3xl mb-6">Budget</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {budgets.map((b) => (
-              <button
-                key={b}
-                type="button"
-                onClick={() => update("budget", b)}
-                className={`border px-4 py-3 text-left ${
-                  form.budget === b
-                    ? "border-charcoal bg-charcoal text-sand"
-                    : "border-charcoal/15"
-                }`}
-              >
-                {b}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
-
-      {step === 6 && (
-        <fieldset>
-          <legend className="font-display text-3xl mb-6">Timeline</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {timelines.map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => update("timeline", t)}
-                className={`border px-4 py-3 text-left ${
-                  form.timeline === t
-                    ? "border-charcoal bg-charcoal text-sand"
-                    : "border-charcoal/15"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
 
       <div className="mt-8 flex flex-col-reverse gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
         <button
@@ -229,10 +175,10 @@ export function ProjectForm() {
         >
           ← Back
         </button>
-        {step < 6 ? (
+        {step < TOTAL_STEPS ? (
           <button
             type="button"
-            onClick={() => setStep((s) => Math.min(6, s + 1))}
+            onClick={() => setStep((s) => Math.min(TOTAL_STEPS, s + 1))}
             className="min-h-11 bg-charcoal px-7 py-4 text-[11px] tracking-[0.18em] uppercase text-sand transition hover:bg-nude hover:text-charcoal"
           >
             Continue →
