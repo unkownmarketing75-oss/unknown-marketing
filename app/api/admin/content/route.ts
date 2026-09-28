@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getTokenFromRequest, isValidAdminToken } from "@/lib/cms/auth";
 import { readCms, resetCms, writeCms } from "@/lib/cms/store";
 import type { CmsDatabase } from "@/lib/cms/types";
+import { mockDb } from "@/lib/data/mock";
 
 function unauthorized() {
   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -40,6 +41,19 @@ export async function PUT(req: Request) {
     return NextResponse.json(saved);
   } catch (e) {
     const message = e instanceof Error ? e.message : "Failed to write CMS";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+/** Replace all CMS content with the bundled mock data. */
+export async function POST(req: Request) {
+  if (!assertAuth(req)) return unauthorized();
+  try {
+    const saved = await writeCms(mockDb());
+    revalidateSite();
+    return NextResponse.json(saved);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Failed to load mock data";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
