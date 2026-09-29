@@ -85,6 +85,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <div className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgba(235,228,222,0.15)_1px,transparent_1px),linear-gradient(90deg,rgba(235,228,222,0.15)_1px,transparent_1px)] [background-size:64px_64px]" />
         </div>
 
+        <Link
+          href="/"
+          className="absolute left-5 top-5 z-20 inline-flex min-h-11 items-center gap-2 text-[11px] tracking-[0.2em] uppercase text-sand/50 transition hover:text-nude sm:left-8 sm:top-8"
+        >
+          ← Back to site
+        </Link>
+
         <motion.form
           onSubmit={login}
           initial={{ opacity: 0, y: 28 }}
@@ -93,7 +100,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           className="relative z-10 w-full max-w-md overflow-hidden border border-sand/15 bg-sand/[0.04] p-8 shadow-[0_40px_120px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-10"
         >
           <div className="mb-8 flex items-center gap-4">
-            <Logo variant="header" inverted className="[&_img]:!h-14 [&_img]:!w-14" />
+            <Link href="/" aria-label="Go to homepage">
+              <Logo variant="header" inverted className="[&_img]:!h-14 [&_img]:!w-14" />
+            </Link>
             <div>
               <p className="eyebrow text-nude">Staff only</p>
               <h1 className="font-display text-3xl leading-display">Sign in</h1>
