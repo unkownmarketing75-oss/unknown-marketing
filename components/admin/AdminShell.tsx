@@ -163,10 +163,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <span className="absolute inset-0 origin-left scale-x-0 bg-nude transition-transform duration-500 group-hover:scale-x-100" />
             <span className="relative z-10">Enter CMS →</span>
           </motion.button>
-
-          <p className="mt-6 text-xs text-sand/30">
-            Demo: <code className="text-nude">unknown-admin</code>
-          </p>
         </motion.form>
       </div>
     );
