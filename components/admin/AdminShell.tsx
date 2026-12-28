@@ -2,81 +2,113 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Logo } from "@/components/ui/Logo";
+import { confirmLeave } from "@/components/admin/CmsHooks";
 
-const links = [
-  { href: "/admin", label: "Dashboard", icon: "◈" },
-  { href: "/admin/home", label: "Homepage", icon: "◉" },
-  { href: "/admin/services", label: "Services", icon: "◇" },
-  { href: "/admin/projects", label: "Work", icon: "▣" },
-  { href: "/admin/industries", label: "Industries", icon: "⬡" },
-  { href: "/admin/articles", label: "Thinking", icon: "✎" },
-  { href: "/admin/team", label: "Team", icon: "◎" },
-  { href: "/admin/clients", label: "Clients", icon: "✦" },
-  { href: "/admin/stats", label: "Numbers", icon: "◈" },
-  { href: "/admin/jobs", label: "Careers", icon: "▹" },
-  { href: "/admin/site", label: "Site settings", icon: "⚙" },
-  { href: "/admin/inquiries", label: "Inquiries", icon: "✉" },
-  { href: "/admin/media", label: "Media", icon: "▣" },
+type NavLink = { href: string; label: string; icon: string; manager?: boolean };
+
+const groups: { title: string; links: NavLink[] }[] = [
+  {
+    title: "Leads",
+    links: [
+      { href: "/admin", label: "Dashboard", icon: "◈" },
+      { href: "/admin/inquiries", label: "Inquiries", icon: "✉" },
+    ],
+  },
+  {
+    title: "Website",
+    links: [
+      { href: "/admin/home", label: "Homepage", icon: "◉" },
+      { href: "/admin/services", label: "Services", icon: "◇" },
+      { href: "/admin/projects", label: "Work", icon: "▣" },
+      { href: "/admin/industries", label: "Industries", icon: "⬡" },
+      { href: "/admin/articles", label: "Thinking", icon: "✎" },
+      { href: "/admin/media", label: "Photo library", icon: "▤" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { href: "/admin/team", label: "Team", icon: "◎" },
+      { href: "/admin/clients", label: "Clients", icon: "✦" },
+      { href: "/admin/stats", label: "Numbers", icon: "#" },
+      { href: "/admin/jobs", label: "Careers", icon: "▹" },
+    ],
+  },
+  {
+    title: "Settings",
+    links: [
+      { href: "/admin/site", label: "Site settings", icon: "⚙", manager: true },
+      { href: "/admin/staff", label: "Staff accounts", icon: "☺", manager: true },
+      { href: "/admin/history", label: "History", icon: "↺", manager: true },
+    ],
+  },
 ];
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
+/** Cancels an in-app navigation if there are unsaved edits and the person stays. */
+const guard = (e: { preventDefault: () => void }) => {
+  if (!confirmLeave()) e.preventDefault();
+};
+
+export function AdminShell({
+  children,
+  user,
+  configured,
+  newLeads,
+}: {
+  children: React.ReactNode;
+  user: { name: string; role: "manager" | "editor" } | null;
+  configured: boolean;
+  newLeads: number;
+}) {
   const pathname = usePathname();
   const router = useRouter();
-  const [authed, setAuthed] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState(false);
-
-  useEffect(() => {
-    const ok = sessionStorage.getItem("unknown-admin") === "1";
-    setAuthed(ok);
-    setChecking(false);
-  }, []);
 
   const login = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setBusy(true);
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ email, password }),
     });
+    setBusy(false);
     if (res.ok) {
-      sessionStorage.setItem("unknown-admin", "1");
-      setAuthed(true);
+      setPassword("");
+      router.refresh();
     } else {
-      setError("Invalid password");
+      setError((await res.json().catch(() => null))?.error || "Sign-in failed");
     }
   };
 
   const logout = async () => {
-    await fetch("/api/admin/logout", { method: "POST", credentials: "include" });
-    sessionStorage.removeItem("unknown-admin");
-    setAuthed(false);
+    if (!confirmLeave()) return;
+    await fetch("/api/admin/logout", { method: "POST" });
     router.push("/admin");
+    router.refresh();
   };
 
-  if (checking) {
-    return (
-      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-charcoal text-sand">
-        <div className="admin-orb absolute -left-24 top-1/4 h-72 w-72 rounded-full bg-nude/20 blur-3xl" />
-        <motion.p
-          className="font-display text-2xl tracking-tight"
-          animate={{ opacity: [0.35, 1, 0.35] }}
-          transition={{ duration: 1.6, repeat: Infinity }}
-        >
-          UNKNOWN
-        </motion.p>
-      </div>
-    );
-  }
+  const visible = groups
+    .map((g) => ({ ...g, links: g.links.filter((l) => !l.manager || user?.role === "manager") }))
+    .filter((g) => g.links.length);
+  const isActive = (href: string) =>
+    href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+  const badge = (href: string) =>
+    href === "/admin/inquiries" && newLeads > 0 ? (
+      <span className="ml-auto rounded-full bg-nude px-2 py-0.5 text-[10px] text-charcoal">
+        {newLeads} new
+      </span>
+    ) : null;
 
-  if (!authed) {
+  if (!user) {
     return (
       <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-charcoal px-5 text-sand">
         <div className="pointer-events-none absolute inset-0">
@@ -100,9 +132,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           className="relative z-10 w-full max-w-md overflow-hidden border border-sand/15 bg-sand/[0.04] p-8 shadow-[0_40px_120px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-10"
         >
           <div className="mb-8 flex items-center gap-4">
-            <Link href="/" aria-label="Go to homepage">
-              <Logo variant="header" inverted className="[&_img]:!h-14 [&_img]:!w-14" />
-            </Link>
+            <Logo variant="header" inverted className="[&_img]:!h-14 [&_img]:!w-14" />
             <div>
               <p className="eyebrow text-nude">Staff only</p>
               <h1 className="font-display text-3xl leading-display">Sign in</h1>
@@ -110,8 +140,23 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <p className="mb-8 text-sm leading-relaxed text-sand/55">
-            Admin access for UNKNOWN CMS. No public registration.
+            {configured
+              ? "Admin access for UNKNOWN CMS. No public registration."
+              : "Sign-in is off until ADMIN_SECRET and ADMIN_DEMO_PASSWORD are set."}
           </p>
+
+          <label className="mb-6 block space-y-2">
+            <span className="text-[11px] tracking-[0.2em] uppercase text-sand/40">
+              Email (leave empty for the owner password)
+            </span>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="username"
+              className="w-full border-b border-sand/25 bg-transparent py-3 text-base outline-none focus:border-nude"
+            />
+          </label>
 
           <label className="block space-y-2">
             <span className="text-[11px] tracking-[0.2em] uppercase text-sand/40">
@@ -156,6 +201,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
           <motion.button
             type="submit"
+            disabled={busy || !configured}
             whileHover={{ scale: 1.02, y: -1 }}
             whileTap={{ scale: 0.98 }}
             className="group relative mt-8 flex min-h-12 w-full items-center justify-center overflow-hidden bg-sand text-[11px] tracking-[0.22em] uppercase text-charcoal"
@@ -183,7 +229,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <p className="font-display text-lg">CMS</p>
           </div>
           <div className="flex gap-4 text-[10px] tracking-[0.15em] uppercase text-sand/50">
-            <Link href="/" className="hover:text-nude">
+            <Link href="/" onNavigate={guard} className="hover:text-nude">
               Site
             </Link>
             <button type="button" onClick={logout} className="hover:text-nude">
@@ -192,30 +238,26 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <nav className="flex gap-1.5 overflow-x-auto px-3 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {links.map((l) => {
-            const active =
-              l.href === "/admin"
-                ? pathname === "/admin"
-                : pathname.startsWith(l.href);
-            return (
-              <Link
-                key={l.href}
-                href={l.href}
-                className={`shrink-0 border px-3 py-2 text-xs whitespace-nowrap transition ${
-                  active
-                    ? "border-nude bg-nude/20 text-sand"
-                    : "border-sand/15 text-sand/55"
-                }`}
-              >
-                {l.label}
-              </Link>
-            );
-          })}
+          {visible.flatMap((g) => g.links).map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              onNavigate={guard}
+              className={`flex shrink-0 items-center gap-2 border px-3 py-2 text-xs whitespace-nowrap transition ${
+                isActive(l.href)
+                  ? "border-nude bg-nude/20 text-sand"
+                  : "border-sand/15 text-sand/55"
+              }`}
+            >
+              {l.label}
+              {badge(l.href)}
+            </Link>
+          ))}
         </nav>
       </div>
 
       <aside className="sticky top-0 hidden max-h-screen w-64 shrink-0 overflow-y-auto border-r border-charcoal/10 bg-charcoal text-sand md:flex md:flex-col">
-        <div className="relative overflow-hidden border-b border-sand/10 p-6">
+        <div className="relative shrink-0 overflow-hidden border-b border-sand/10 p-5">
           <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-nude/20 blur-2xl" />
           <div className="relative flex items-center gap-3">
             <Logo variant="header" inverted className="[&_img]:!h-12 [&_img]:!w-12" />
@@ -228,47 +270,42 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
-          {links.map((l, i) => {
-            const active =
-              l.href === "/admin"
-                ? pathname === "/admin"
-                : pathname.startsWith(l.href);
-            return (
-              <motion.div
-                key={l.href}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.025, duration: 0.35 }}
-              >
-                <Link
-                  href={l.href}
-                  className={`group relative flex items-center gap-3 overflow-hidden px-3 py-2.5 text-sm tracking-wide transition ${
-                    active
-                      ? "bg-sand text-charcoal"
-                      : "text-sand/50 hover:bg-sand/10 hover:text-sand"
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="admin-nav-glow"
-                      className="absolute inset-y-0 left-0 w-[3px] bg-nude"
-                      transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                    />
-                  )}
-                  <span
-                    className={`text-[11px] ${active ? "text-nude" : "text-sand/30 group-hover:text-nude"}`}
+        <nav className="flex-1 space-y-4 p-3">
+          {visible.map((group) => (
+            <div key={group.title} className="space-y-1">
+              <p className="px-3 text-[10px] uppercase tracking-[0.22em] text-sand/30">
+                {group.title}
+              </p>
+              {group.links.map((l) => {
+                const active = isActive(l.href);
+                return (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    onNavigate={guard}
+                    className={`group relative flex items-center gap-3 px-3 py-2 text-sm tracking-wide transition ${
+                      active
+                        ? "bg-sand text-charcoal"
+                        : "text-sand/50 hover:bg-sand/10 hover:text-sand"
+                    }`}
                   >
-                    {l.icon}
-                  </span>
-                  {l.label}
-                </Link>
-              </motion.div>
-            );
-          })}
+                    {active && <span className="absolute inset-y-0 left-0 w-[3px] bg-nude" />}
+                    <span className={`text-[11px] ${active ? "text-nude" : "text-sand/30"}`}>
+                      {l.icon}
+                    </span>
+                    {l.label}
+                    {badge(l.href)}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         <div className="border-t border-sand/10 p-5 space-y-3">
+          <p className="text-xs text-sand/45">
+            {user.name} · {user.role}
+          </p>
           <button
             type="button"
             onClick={logout}
@@ -278,6 +315,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </button>
           <Link
             href="/"
+            onNavigate={guard}
             className="block text-[11px] tracking-[0.2em] uppercase text-sand/40 transition hover:text-nude"
           >
             View site →

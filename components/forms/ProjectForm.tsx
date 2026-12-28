@@ -32,7 +32,10 @@ export function ProjectForm() {
     location: "",
     needs: [] as string[],
     description: "",
+    budget: "",
+    timeline: "",
   });
+  const [problem, setProblem] = useState("");
 
   const update = (key: string, value: string | string[]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -44,6 +47,15 @@ export function ProjectForm() {
         ? f.needs.filter((n) => n !== need)
         : [...f.needs, need],
     }));
+  };
+
+  const next = () => {
+    if (step === 1 && (!form.name.trim() || !/^\S+@\S+\.\S+$/.test(form.email.trim()))) {
+      setProblem("Please add your name and a valid email.");
+      return;
+    }
+    setProblem("");
+    setStep((s) => Math.min(TOTAL_STEPS, s + 1));
   };
 
   const submit = async () => {
@@ -162,6 +174,23 @@ export function ProjectForm() {
             value={form.description}
             onChange={(e) => update("description", e.target.value)}
           />
+          <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            {(
+              [
+                ["budget", "Budget (optional)"],
+                ["timeline", "Timeline (optional)"],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="block">
+                <span className="eyebrow mb-2 block">{label}</span>
+                <input
+                  className="w-full border-b border-charcoal/20 bg-transparent py-3 text-base outline-none focus:border-charcoal"
+                  value={form[key]}
+                  onChange={(e) => update(key, e.target.value)}
+                />
+              </label>
+            ))}
+          </div>
         </fieldset>
       )}
 
@@ -178,7 +207,7 @@ export function ProjectForm() {
         {step < TOTAL_STEPS ? (
           <button
             type="button"
-            onClick={() => setStep((s) => Math.min(TOTAL_STEPS, s + 1))}
+            onClick={next}
             className="min-h-11 bg-charcoal px-7 py-4 text-[11px] tracking-[0.18em] uppercase text-sand transition hover:bg-nude hover:text-charcoal"
           >
             Continue →
@@ -194,6 +223,7 @@ export function ProjectForm() {
           </button>
         )}
       </div>
+      {problem && <p className="mt-4 text-sm text-red-700">{problem}</p>}
       {status === "error" && (
         <p className="mt-4 text-sm text-red-700">
           Something went wrong. Please try again.

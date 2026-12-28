@@ -22,7 +22,22 @@ Without DB keys the CMS uses local `data/cms.json` (gitignored).
 With `DATABASE_URL` set, Admin content persists in Postgres (recommended for Vercel).
 
 Admin CMS: [http://localhost:3000/admin](http://localhost:3000/admin)  
-Default demo password: `unknown-admin` (override with `ADMIN_DEMO_PASSWORD`).
+Locally the owner password defaults to `unknown-admin`. In production there is no default:
+sign-in stays off until both `ADMIN_DEMO_PASSWORD` and `ADMIN_SECRET` are set.
+
+Sign in with the owner password (email left empty) to create staff accounts under
+**Settings → Staff accounts**.
+
+### Upgrading an existing deployment
+
+1. Back up the database.
+2. Apply the schema: paste all of [`supabase/schema.sql`](supabase/schema.sql) into the
+   Supabase SQL Editor and run it (safe to run again).
+3. Set `ADMIN_DEMO_PASSWORD` and a long random `ADMIN_SECRET` on Vercel.
+4. Deploy.
+
+Lead tracking updates, staff accounts and history need step 2. Staff accounts and history
+also need `DATABASE_URL` (they are not available with the Supabase JS client alone).
 
 ## Environment
 
@@ -36,8 +51,14 @@ NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
 
 DATABASE_URL=
 
-ADMIN_DEMO_PASSWORD=unknown-admin
+ADMIN_DEMO_PASSWORD=
 ADMIN_SECRET=
+
+# Optional new-lead alerts
+LEAD_WEBHOOK_URL=
+RESEND_API_KEY=
+LEAD_NOTIFY_TO=
+LEAD_NOTIFY_FROM=
 ```
 
 ### Database (required for production / Vercel)

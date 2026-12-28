@@ -8,7 +8,7 @@ import {
   hasDatabaseUrl,
   readCmsPg,
   resetCmsPg,
-  setCollectionPg,
+  updateCollectionPg,
   writeCmsPg,
 } from "@/lib/cms/pg-store";
 import {
@@ -32,7 +32,6 @@ function defaultDb(): CmsDatabase {
     testimonials: [],
     stats: [],
     jobs: [],
-    inquiries: [],
     home: { ...defaultHome },
     site: {
       ...defaultSite,
@@ -93,7 +92,7 @@ async function readFromBackend(): Promise<CmsDatabase> {
 }
 
 // Errors are thrown (not cached) so a transient DB failure never pins empty content.
-const readCachedCms = unstable_cache(readFromBackend, ["cms-db"], {
+const readCachedCms = unstable_cache(readFromBackend, ["cms-db-v2"], {
   tags: [CMS_TAG],
   revalidate: 3600,
 });
@@ -142,20 +141,31 @@ export async function getCollection<K extends CmsCollection>(
   return db[key];
 }
 
-export async function setCollection<K extends CmsCollection>(
+// Serialises writes for the file and Supabase backends. Postgres locks in the database.
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Apply a change to one collection against the freshest copy of it. */
+export async function updateCollection<K extends CmsCollection>(
   key: K,
-  value: CmsDatabase[K]
+  change: (current: CmsDatabase[K]) => CmsDatabase[K]
 ): Promise<CmsDatabase[K]> {
   const mode = backend();
-  if (mode === "database") await setCollectionPg(key, value);
-  else if (mode === "supabase") await setCollectionSupabase(key, value);
-  else {
+  const run = async (): Promise<CmsDatabase[K]> => {
+    if (mode === "database") return updateCollectionPg(key, change);
+    if (mode === "supabase") {
+      await setCollectionSupabase(key, change((await readCmsSupabase())[key]));
+      return (await readCmsSupabase())[key];
+    }
     const db = await readCmsLocal();
-    db[key] = value;
+    db[key] = change(db[key]);
     await writeCmsLocal(db);
-  }
+    return db[key];
+  };
+  const result = queue.then(run, run);
+  queue = result.catch(() => {});
+  const saved = await result;
   invalidateCms();
-  return value;
+  return saved;
 }
 
 export async function resetCms(): Promise<CmsDatabase> {
@@ -165,7 +175,7 @@ export async function resetCms(): Promise<CmsDatabase> {
       ? await resetCmsPg()
       : mode === "supabase"
         ? await resetCmsSupabase()
-        : await writeCmsLocal(defaultDb());
+        : await writeCmsLocal({ ...(await readCmsLocal()), ...defaultDb() });
   invalidateCms();
   return saved;
 }

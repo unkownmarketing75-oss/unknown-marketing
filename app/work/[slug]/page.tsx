@@ -25,7 +25,7 @@ export default async function CaseStudyPage({ params }: Props) {
 
   const all = await getProjects();
   const idx = all.findIndex((p) => p.slug === slug);
-  const next = all[(idx + 1) % all.length];
+  const next = all.length ? all[(idx + 1) % all.length] : undefined;
 
   const sections = [
     { title: "The Challenge", body: project.challenge },
@@ -96,15 +96,17 @@ export default async function CaseStudyPage({ params }: Props) {
 
       <section className="bg-sand pb-28">
         <div className="mx-auto max-w-[1400px] px-6 md:px-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between border-t border-charcoal/10 pt-12">
-          <div>
-            <p className="eyebrow mb-3">Next Case Study</p>
-            <Link
-              href={`/work/${next.slug}`}
-              className="font-display text-3xl md:text-5xl hover:text-nude transition"
-            >
-              {next.title} →
-            </Link>
-          </div>
+          {next && (
+            <div>
+              <p className="eyebrow mb-3">Next Case Study</p>
+              <Link
+                href={`/work/${next.slug}`}
+                className="font-display text-3xl md:text-5xl hover:text-nude transition"
+              >
+                {next.title} →
+              </Link>
+            </div>
+          )}
           <ButtonLink href="/start-a-project">Start a Project</ButtonLink>
         </div>
       </section>

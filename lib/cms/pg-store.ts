@@ -3,7 +3,6 @@ import type {
   Article,
   Client,
   Industry,
-  Inquiry,
   Job,
   Project,
   ServiceItem,
@@ -23,13 +22,14 @@ declare global {
   var __unknownPg: ReturnType<typeof postgres> | undefined;
 }
 
-function sql() {
+export function sql() {
   if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is not configured");
   }
   if (!global.__unknownPg) {
     global.__unknownPg = postgres(process.env.DATABASE_URL, {
-      ssl: "require",
+      // Only a local test database opts out, with ?sslmode=disable.
+      ssl: process.env.DATABASE_URL.includes("sslmode=disable") ? false : "require",
       max: 1,
       idle_timeout: 20,
       max_lifetime: 60 * 5,
@@ -51,7 +51,6 @@ function emptyDb(): CmsDatabase {
     testimonials: [],
     stats: [],
     jobs: [],
-    inquiries: [],
     home: { ...defaultHome },
     site: {
       ...defaultSite,
@@ -182,24 +181,6 @@ function mapJob(row: Record<string, unknown>): Job {
   };
 }
 
-function mapInquiry(row: Record<string, unknown>): Inquiry {
-  return {
-    id: String(row.id),
-    name: String(row.name ?? ""),
-    company: String(row.company ?? ""),
-    email: String(row.email ?? ""),
-    phone: String(row.phone ?? ""),
-    industry: String(row.industry ?? ""),
-    website: row.website ? String(row.website) : undefined,
-    location: row.location ? String(row.location) : undefined,
-    needs: (row.needs as string[]) || [],
-    description: String(row.description ?? ""),
-    budget: String(row.budget ?? ""),
-    timeline: String(row.timeline ?? ""),
-    created_at: row.created_at ? String(row.created_at) : undefined,
-  };
-}
-
 function mergeSetting<T extends object>(value: unknown, fallback: T): T {
   if (!value || typeof value !== "object") return { ...fallback };
   return { ...fallback, ...(value as object) } as T;
@@ -207,8 +188,10 @@ function mergeSetting<T extends object>(value: unknown, fallback: T): T {
 
 type Rows = Record<string, unknown>[];
 
-async function setSetting(key: string, value: unknown): Promise<void> {
-  const db = sql();
+/** A pool client or an open transaction. The pool holds one connection, so never mix them. */
+type Db = ReturnType<typeof postgres>;
+
+async function setSetting(db: Db, key: string, value: unknown): Promise<void> {
   await db`
     insert into unknown_marketing.cms_settings (key, value, updated_at)
     values (${key}, ${db.json(value as Parameters<typeof db.json>[0])}, now())
@@ -230,7 +213,6 @@ export async function readCmsPg(): Promise<CmsDatabase> {
       (select coalesce(json_agg(t), '[]') from unknown_marketing.testimonials t) as testimonials,
       (select coalesce(json_agg(t order by t.sort_order), '[]') from unknown_marketing.site_stats t) as stats,
       (select coalesce(json_agg(t order by t.title), '[]') from unknown_marketing.jobs t) as jobs,
-      (select coalesce(json_agg(t order by t.created_at desc), '[]') from unknown_marketing.inquiries t) as inquiries,
       (select value from unknown_marketing.cms_settings where key = 'home') as home,
       (select value from unknown_marketing.cms_settings where key = 'site') as site,
       (select max(updated_at) from unknown_marketing.cms_settings) as updated_at
@@ -252,7 +234,6 @@ export async function readCmsPg(): Promise<CmsDatabase> {
     testimonials: (row.testimonials as Rows).map(mapTestimonial),
     stats: (row.stats as Rows).map(mapStat),
     jobs: (row.jobs as Rows).map(mapJob),
-    inquiries: (row.inquiries as Rows).map(mapInquiry),
     home,
     site: {
       ...site,
@@ -263,13 +244,11 @@ export async function readCmsPg(): Promise<CmsDatabase> {
   };
 }
 
-async function replaceTable(table: string, rows: Rows): Promise<void> {
-  await sql().begin(async (tx) => {
-    await tx`delete from ${tx(table)}`;
-    if (rows.length) {
-      await tx`insert into ${tx(table)} ${tx(rows as never)}`;
-    }
-  });
+async function replaceTable(tx: Db, table: string, rows: Rows): Promise<void> {
+  await tx`delete from ${tx(table)}`;
+  if (rows.length) {
+    await tx`insert into ${tx(table)} ${tx(rows as never)}`;
+  }
 }
 
 function jsonb(value: unknown) {
@@ -281,19 +260,21 @@ function rowId(id: string | undefined): string {
   return isUuid(id) ? id! : crypto.randomUUID();
 }
 
-export async function setCollectionPg<K extends CmsCollection>(
+async function writeCollectionPg<K extends CmsCollection>(
+  tx: Db,
   key: K,
   value: CmsDatabase[K]
 ): Promise<CmsDatabase[K]> {
   switch (key) {
     case "home":
-      await setSetting("home", value);
+      await setSetting(tx, "home", value);
       return value;
     case "site":
-      await setSetting("site", value);
+      await setSetting(tx, "site", value);
       return value;
     case "services":
       await replaceTable(
+        tx,
         "unknown_marketing.services",
         (value as ServiceItem[]).map((item, i) => ({
           slug: item.slug,
@@ -312,6 +293,7 @@ export async function setCollectionPg<K extends CmsCollection>(
     case "projects": {
       const now = Date.now();
       await replaceTable(
+        tx,
         "unknown_marketing.projects",
         (value as Project[]).map((item, i) => ({
           slug: item.slug,
@@ -337,6 +319,7 @@ export async function setCollectionPg<K extends CmsCollection>(
     }
     case "industries":
       await replaceTable(
+        tx,
         "unknown_marketing.industries",
         (value as Industry[]).map((item) => ({
           slug: item.slug,
@@ -350,6 +333,7 @@ export async function setCollectionPg<K extends CmsCollection>(
       return value;
     case "articles":
       await replaceTable(
+        tx,
         "unknown_marketing.articles",
         (value as Article[]).map((item) => ({
           slug: item.slug,
@@ -367,6 +351,7 @@ export async function setCollectionPg<K extends CmsCollection>(
       return value;
     case "team":
       await replaceTable(
+        tx,
         "unknown_marketing.team_members",
         (value as TeamMember[]).map((item) => ({
           id: rowId(item.id),
@@ -381,6 +366,7 @@ export async function setCollectionPg<K extends CmsCollection>(
       return value;
     case "clients":
       await replaceTable(
+        tx,
         "unknown_marketing.clients",
         (value as Client[]).map((item) => ({
           id: rowId(item.id),
@@ -393,6 +379,7 @@ export async function setCollectionPg<K extends CmsCollection>(
       return value;
     case "testimonials":
       await replaceTable(
+        tx,
         "unknown_marketing.testimonials",
         (value as Testimonial[]).map((item) => ({
           id: rowId(item.id),
@@ -406,6 +393,7 @@ export async function setCollectionPg<K extends CmsCollection>(
       return value;
     case "stats":
       await replaceTable(
+        tx,
         "unknown_marketing.site_stats",
         (value as SiteStat[]).map((item) => ({
           id: rowId(item.id),
@@ -418,6 +406,7 @@ export async function setCollectionPg<K extends CmsCollection>(
       return value;
     case "jobs":
       await replaceTable(
+        tx,
         "unknown_marketing.jobs",
         (value as Job[]).map((item) => ({
           id: rowId(item.id),
@@ -430,31 +419,71 @@ export async function setCollectionPg<K extends CmsCollection>(
         }))
       );
       return value;
-    case "inquiries":
-      await replaceTable(
-        "unknown_marketing.inquiries",
-        (value as Inquiry[]).map((item) => ({
-          id: rowId(item.id),
-          name: item.name,
-          company: item.company ?? "",
-          email: item.email,
-          phone: item.phone ?? "",
-          industry: item.industry ?? "",
-          website: item.website ?? "",
-          location: item.location ?? "",
-          needs: item.needs ?? [],
-          description: item.description ?? "",
-          budget: item.budget ?? "",
-          timeline: item.timeline ?? "",
-          created_at: item.created_at ? new Date(item.created_at) : new Date(),
-        }))
-      );
-      return value;
     default:
       throw new Error(`Unknown collection: ${key}`);
   }
 }
 
+async function readCollectionPg<K extends CmsCollection>(
+  tx: Db,
+  key: K
+): Promise<CmsDatabase[K]> {
+  const read = async (): Promise<unknown> => {
+    switch (key) {
+      case "home":
+      case "site": {
+        const [row] = await tx`
+          select value from unknown_marketing.cms_settings where key = ${key}
+        `;
+        if (key === "home") return mergeSetting<HomeContent>(row?.value, defaultHome);
+        const site = mergeSetting<SiteSettings>(row?.value, defaultSite);
+        return {
+          ...site,
+          social: { ...defaultSite.social, ...(site.social || {}) },
+          keywords: site.keywords || [],
+        };
+      }
+      case "services":
+        return (await tx`select * from unknown_marketing.services order by sort_order`).map(mapService);
+      case "projects":
+        return (await tx`select * from unknown_marketing.projects order by updated_at desc nulls last`).map(mapProject);
+      case "industries":
+        return (await tx`select * from unknown_marketing.industries order by title`).map(mapIndustry);
+      case "articles":
+        // to_char keeps the same YYYY-MM-DD text that the JSON read above produces.
+        return (await tx`select *, to_char(date, 'YYYY-MM-DD') as date from unknown_marketing.articles order by articles.date desc nulls last`).map(mapArticle);
+      case "team":
+        return (await tx`select * from unknown_marketing.team_members order by sort_order`).map(mapTeam);
+      case "clients":
+        return (await tx`select * from unknown_marketing.clients order by name`).map(mapClient);
+      case "testimonials":
+        return (await tx`select * from unknown_marketing.testimonials`).map(mapTestimonial);
+      case "stats":
+        return (await tx`select * from unknown_marketing.site_stats order by sort_order`).map(mapStat);
+      case "jobs":
+        return (await tx`select * from unknown_marketing.jobs order by title`).map(mapJob);
+      default:
+        throw new Error(`Unknown collection: ${key}`);
+    }
+  };
+  return (await read()) as CmsDatabase[K];
+}
+
+/** Read, change and write one collection while holding a lock, so two saves cannot interleave. */
+export async function updateCollectionPg<K extends CmsCollection>(
+  key: K,
+  change: (current: CmsDatabase[K]) => CmsDatabase[K]
+): Promise<CmsDatabase[K]> {
+  return (await sql().begin(async (transaction) => {
+    const tx = transaction as unknown as Db;
+    await tx`select pg_advisory_xact_lock(hashtext(${"unknown_marketing:" + key}))`;
+    const next = change(await readCollectionPg(tx, key));
+    await writeCollectionPg(tx, key, next);
+    return readCollectionPg(tx, key);
+  })) as CmsDatabase[K];
+}
+
+/** Replaces site content only. Inquiries, staff and history are never touched here. */
 export async function writeCmsPg(dbData: CmsDatabase): Promise<CmsDatabase> {
   const keys: CmsCollection[] = [
     "home",
@@ -468,34 +497,16 @@ export async function writeCmsPg(dbData: CmsDatabase): Promise<CmsDatabase> {
     "testimonials",
     "stats",
     "jobs",
-    "inquiries",
   ];
-  for (const key of keys) {
-    await setCollectionPg(key, dbData[key]);
-  }
+  await sql().begin(async (transaction) => {
+    const tx = transaction as unknown as Db;
+    for (const key of keys) {
+      await writeCollectionPg(tx, key, dbData[key]);
+    }
+  });
   return readCmsPg();
 }
 
 export async function resetCmsPg(): Promise<CmsDatabase> {
-  const empty = emptyDb();
-  await writeCmsPg(empty);
-  return empty;
-}
-
-export async function insertInquiryPg(
-  inquiry: Inquiry
-): Promise<{ ok: boolean; id?: string }> {
-  const rows = await sql()`
-    insert into unknown_marketing.inquiries (
-      name, company, email, phone, industry, website, location,
-      needs, description, budget, timeline
-    ) values (
-      ${inquiry.name}, ${inquiry.company ?? ""}, ${inquiry.email},
-      ${inquiry.phone ?? ""}, ${inquiry.industry ?? ""}, ${inquiry.website ?? ""},
-      ${inquiry.location ?? ""}, ${inquiry.needs ?? []}, ${inquiry.description ?? ""},
-      ${inquiry.budget ?? ""}, ${inquiry.timeline ?? ""}
-    )
-    returning id
-  `;
-  return { ok: true, id: String(rows[0].id) };
+  return writeCmsPg(emptyDb());
 }

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { draftMode } from "next/headers";
 import {
   Cormorant_Garamond,
   Great_Vibes,
@@ -84,6 +85,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const site = await getSiteSettings();
+  const { isEnabled: previewing } = await draftMode();
 
   return (
     <html
@@ -92,6 +94,18 @@ export default async function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-sand text-charcoal">
         <SiteShell footer={<Footer site={site} />}>{children}</SiteShell>
+        {previewing && (
+          <form
+            action="/api/admin/preview"
+            method="post"
+            className="fixed inset-x-0 bottom-0 z-[200] flex items-center justify-center gap-4 bg-charcoal px-4 py-3 text-sm text-sand"
+          >
+            Preview mode: unpublished content is visible to you.
+            <button type="submit" className="cursor-pointer underline">
+              Exit preview
+            </button>
+          </form>
+        )}
       </body>
     </html>
   );

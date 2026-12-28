@@ -1,7 +1,9 @@
-"use client";
+import { TeamEditor } from "@/components/admin/editors";
+import { SignedOut } from "@/components/admin/Gate";
+import { getSession } from "@/lib/cms/auth";
 
-import { TeamEditor } from "@/components/admin/SimpleEditors";
-
-export default function AdminTeamPage() {
+export default async function Page() {
+  const session = await getSession();
+  if (!session) return <SignedOut />;
   return <TeamEditor />;
 }

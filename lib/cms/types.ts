@@ -2,7 +2,6 @@ import type {
   Article,
   Client,
   Industry,
-  Inquiry,
   Job,
   Project,
   ServiceItem,
@@ -67,7 +66,6 @@ export interface CmsDatabase {
   testimonials: Testimonial[];
   stats: SiteStat[];
   jobs: Job[];
-  inquiries: Inquiry[];
   home: HomeContent;
   site: SiteSettings;
   updatedAt: string;

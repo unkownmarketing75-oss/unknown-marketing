@@ -603,7 +603,6 @@ export function mockDb(): CmsDatabase {
     testimonials: structuredClone(testimonials),
     stats: structuredClone(siteStats),
     jobs: structuredClone(jobs),
-    inquiries: [],
     home: { ...mockHome },
     site: {
       name: siteConfig.name,

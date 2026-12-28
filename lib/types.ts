@@ -131,3 +131,33 @@ export interface Inquiry {
   timeline: string;
   created_at?: string;
 }
+
+export const LEAD_STATUSES = ["new", "contacted", "proposal", "won", "lost"] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+
+export interface Lead extends Inquiry {
+  id: string;
+  status: LeadStatus;
+  assignee: string;
+  notes: string;
+  /** YYYY-MM-DD, or empty. */
+  followUp: string;
+}
+
+export type Role = "manager" | "editor";
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  active: boolean;
+}
+
+export interface ActivityEntry {
+  id: string;
+  at: string;
+  who: string;
+  action: string;
+  detail: string;
+}

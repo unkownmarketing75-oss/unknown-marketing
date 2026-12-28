@@ -43,6 +43,7 @@ next-env.d.ts
 
 # local CMS store (generated at runtime)
 /data/cms.json
+/data/admin.json
 
 # local reference images
 WhatsApp Image*.jpeg

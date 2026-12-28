@@ -1,7 +1,9 @@
-"use client";
+import { JobsEditor } from "@/components/admin/editors";
+import { SignedOut } from "@/components/admin/Gate";
+import { getSession } from "@/lib/cms/auth";
 
-import { JobsEditor } from "@/components/admin/SimpleEditors";
-
-export default function AdminJobsPage() {
+export default async function Page() {
+  const session = await getSession();
+  if (!session) return <SignedOut />;
   return <JobsEditor />;
 }

@@ -1,7 +1,9 @@
-"use client";
+import { ArticlesEditor } from "@/components/admin/editors";
+import { SignedOut } from "@/components/admin/Gate";
+import { getSession } from "@/lib/cms/auth";
 
-import { ArticlesEditor } from "@/components/admin/ArticlesEditor";
-
-export default function AdminArticlesPage() {
+export default async function Page() {
+  const session = await getSession();
+  if (!session) return <SignedOut />;
   return <ArticlesEditor />;
 }

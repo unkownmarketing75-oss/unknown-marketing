@@ -36,3 +36,21 @@ export function getUploadSignature(folder = "unknown") {
 }
 
 export { cloudinary };
+
+/** Images already uploaded by this site, newest first. */
+export async function listMedia(cursor?: string) {
+  configureCloudinary();
+  const result = await cloudinary.api.resources({
+    type: "upload",
+    prefix: "unknown/",
+    max_results: 60,
+    next_cursor: cursor,
+    direction: "desc",
+  });
+  return {
+    items: (result.resources as { secure_url: string; width: number; height: number }[]).map(
+      (r) => ({ url: r.secure_url, width: r.width, height: r.height })
+    ),
+    next: (result.next_cursor as string | undefined) ?? null,
+  };
+}

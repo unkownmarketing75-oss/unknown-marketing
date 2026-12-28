@@ -10,23 +10,19 @@ export function ResetCmsButton() {
   const [status, setStatus] = useState("");
 
   const run = async (method: "POST" | "DELETE") => {
-    const prompt =
+    const what =
       method === "POST"
-        ? "Replace ALL CMS content with mock data?"
-        : "Clear ALL CMS content? This cannot be undone.";
-    if (!confirm(prompt)) return;
-    setStatus(method === "POST" ? "Loading mock data…" : "Clearing…");
+        ? "Replace all website content with sample content?"
+        : "Clear all website content? This cannot be undone.";
+    const typed = prompt(`${what}\nType DELETE to confirm.`);
+    if (typed !== "DELETE") return;
+    setStatus("Working…");
     const res = await fetch("/api/admin/content", {
       method,
-      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirm: typed }),
     });
-    if (!res.ok) {
-      setStatus(method === "POST" ? "Loading mock data failed." : "Clear failed.");
-      return;
-    }
-    setStatus(
-      method === "POST" ? "Mock data loaded. Refresh the site." : "Cleared. Refresh the site."
-    );
+    setStatus(res.ok ? "Done." : (await res.json().catch(() => null))?.error || "That failed.");
   };
 
   return (
@@ -39,7 +35,7 @@ export function ResetCmsButton() {
           whileTap={{ scale: 0.98 }}
           className={buttonClass}
         >
-          Load mock data
+          Load sample content
         </motion.button>
         <motion.button
           type="button"

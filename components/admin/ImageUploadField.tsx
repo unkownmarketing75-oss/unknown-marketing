@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatBytes } from "@/lib/image-compress";
 import { uploadToCloudinary } from "@/lib/upload";
 import { AdminGhostButton, inputClass } from "@/components/admin/CmsHooks";
+import { MediaLibrary } from "@/components/admin/MediaLibrary";
 
 type Size = { width: number; height: number };
 
@@ -16,6 +17,9 @@ export function ImageUploadField({
   hint,
   previewWidth = "100%",
   overlay,
+  folder = "unknown/uploads",
+  contain = false,
+  onBusy,
 }: {
   label: string;
   value: string;
@@ -28,10 +32,16 @@ export function ImageUploadField({
   previewWidth?: string;
   /** Extra layer drawn over the preview, e.g. the site's text-legibility gradient. */
   overlay?: React.ReactNode;
+  folder?: string;
+  /** Show the whole image (logos) instead of cropping it. */
+  contain?: boolean;
+  /** Lets the editor lock itself, so nothing typed during an upload is overwritten. */
+  onBusy?: (busy: boolean) => void;
 }) {
   const [size, setSize] = useState<(Size & { src: string }) | null>(null);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -55,9 +65,10 @@ export function ImageUploadField({
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true);
+    onBusy?.(true);
     setStatus("Optimizing and uploading…");
     try {
-      const result = await uploadToCloudinary(file, "unknown/hero");
+      const result = await uploadToCloudinary(file, folder);
       onChange(result.url);
       setStatus(
         result.bytes < result.originalBytes
@@ -68,6 +79,7 @@ export function ImageUploadField({
       setStatus(e instanceof Error ? e.message : "Upload failed");
     } finally {
       setBusy(false);
+      onBusy?.(false);
       if (inputRef.current) inputRef.current.value = "";
     }
   };
@@ -96,7 +108,11 @@ export function ImageUploadField({
         {value ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={value} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <img
+              src={value}
+              alt=""
+              className={`absolute inset-0 h-full w-full ${contain ? "object-contain" : "object-cover"}`}
+            />
             {overlay}
           </>
         ) : (
@@ -121,6 +137,16 @@ export function ImageUploadField({
             onChange={(e) => onFile(e.target.files?.[0])}
           />
         </label>
+        <AdminGhostButton onClick={() => setBrowsing(true)}>Photo library</AdminGhostButton>
+        {browsing && (
+          <MediaLibrary
+            onClose={() => setBrowsing(false)}
+            onPick={(url) => {
+              onChange(url);
+              setBrowsing(false);
+            }}
+          />
+        )}
         {value && (
           <AdminGhostButton danger onClick={() => onChange("")}>
             Remove

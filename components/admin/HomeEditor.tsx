@@ -6,6 +6,7 @@ import {
   AdminPageHeader,
   AdminPanel,
   Field,
+  LoadError,
   SaveBar,
   inputClass,
   textareaClass,
@@ -13,6 +14,7 @@ import {
 } from "@/components/admin/CmsHooks";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
 import { motion } from "framer-motion";
+import { useState } from "react";
 
 const HERO_OVERLAY = (
   <div className="absolute inset-0 bg-gradient-to-b from-charcoal/30 via-charcoal/40 to-charcoal/90" />
@@ -51,24 +53,27 @@ const TOGGLES: { key: keyof HomeContent; label: string }[] = [
 ];
 
 export function HomeEditor() {
-  const { data, setData, loading, saving, error, savedAt, save } =
+  const { data, setData, loading, saving, error, savedAt, save, dirty, discard, reload } =
     useCmsCollection<HomeContent>("home");
+  const [uploads, setUploads] = useState(0);
+  const onBusy = (busy: boolean) => setUploads((n) => n + (busy ? 1 : -1));
 
-  if (loading || !data) {
-    return <AdminLoading label="Loading homepage…" />;
-  }
+  if (loading) return <AdminLoading label="Loading homepage…" />;
+  if (!data) return <LoadError message={error} retry={reload} />;
 
   const set = <K extends keyof HomeContent>(key: K, value: HomeContent[K]) => {
     setData({ ...data, [key]: value });
   };
 
   return (
-    <div>
+    <fieldset disabled={saving || uploads > 0} className="min-w-0">
       <SaveBar
         saving={saving}
         savedAt={savedAt}
         error={error}
-        onSave={() => save(data)}
+        onSave={save}
+        dirty={dirty}
+        onDiscard={discard}
       />
 
       <AdminPageHeader
@@ -121,6 +126,8 @@ export function HomeEditor() {
             label="Desktop & tablet"
             value={data.heroImage}
             onChange={(url) => set("heroImage", url)}
+            folder="unknown/hero"
+            onBusy={onBusy}
             ratio={[16, 9]}
             recommended={{ width: 2400, height: 1350 }}
             overlay={HERO_OVERLAY}
@@ -129,6 +136,8 @@ export function HomeEditor() {
             label="Phone (optional)"
             value={data.heroImageMobile}
             onChange={(url) => set("heroImageMobile", url)}
+            folder="unknown/hero"
+            onBusy={onBusy}
             ratio={[9, 16]}
             recommended={{ width: 1080, height: 1920 }}
             previewWidth="220px"
@@ -166,6 +175,6 @@ export function HomeEditor() {
           ))}
         </div>
       </AdminPanel>
-    </div>
+    </fieldset>
   );
 }

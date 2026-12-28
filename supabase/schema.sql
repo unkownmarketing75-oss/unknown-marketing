@@ -155,3 +155,27 @@ values
     "social":{"instagram":"","linkedin":"","facebook":"","tiktok":""}
   }'::jsonb)
 on conflict (key) do nothing;
+
+-- Lead tracking, staff accounts and history. Safe to run again on an existing database.
+alter table unknown_marketing.inquiries add column if not exists status text default 'new';
+alter table unknown_marketing.inquiries add column if not exists assignee text not null default '';
+alter table unknown_marketing.inquiries add column if not exists notes text not null default '';
+alter table unknown_marketing.inquiries add column if not exists follow_up date;
+
+create table if not exists unknown_marketing.admin_users (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text unique not null,
+  role text not null default 'editor',
+  password_hash text not null,
+  active boolean not null default true,
+  created_at timestamptz default now()
+);
+
+create table if not exists unknown_marketing.activity_log (
+  id uuid primary key default gen_random_uuid(),
+  at timestamptz not null default now(),
+  who text not null default '',
+  action text not null default '',
+  detail text not null default ''
+);

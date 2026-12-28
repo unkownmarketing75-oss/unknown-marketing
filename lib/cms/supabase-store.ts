@@ -4,7 +4,6 @@ import type {
   Article,
   Client,
   Industry,
-  Inquiry,
   Job,
   Project,
   ServiceItem,
@@ -53,7 +52,6 @@ function emptyDb(): CmsDatabase {
     testimonials: [],
     stats: [],
     jobs: [],
-    inquiries: [],
     home: { ...defaultHome },
     site: {
       ...defaultSite,
@@ -309,24 +307,6 @@ function jobRow(item: Job) {
   return row;
 }
 
-function mapInquiry(row: Record<string, unknown>): Inquiry {
-  return {
-    id: String(row.id),
-    name: String(row.name ?? ""),
-    company: String(row.company ?? ""),
-    email: String(row.email ?? ""),
-    phone: String(row.phone ?? ""),
-    industry: String(row.industry ?? ""),
-    website: row.website ? String(row.website) : undefined,
-    location: row.location ? String(row.location) : undefined,
-    needs: (row.needs as string[]) || [],
-    description: String(row.description ?? ""),
-    budget: String(row.budget ?? ""),
-    timeline: String(row.timeline ?? ""),
-    created_at: row.created_at ? String(row.created_at) : undefined,
-  };
-}
-
 async function replaceTable(
   table: string,
   rows: Record<string, unknown>[]
@@ -381,7 +361,6 @@ export async function readCmsSupabase(): Promise<CmsDatabase> {
     testimonials,
     stats,
     jobs,
-    inquiries,
     home,
     site,
   ] = await Promise.all([
@@ -394,7 +373,6 @@ export async function readCmsSupabase(): Promise<CmsDatabase> {
     client.from("testimonials").select("*"),
     client.from("site_stats").select("*").order("sort_order", { ascending: true }),
     client.from("jobs").select("*").order("title", { ascending: true }),
-    client.from("inquiries").select("*").order("created_at", { ascending: false }),
     getSetting<HomeContent>("home", defaultHome),
     getSetting<SiteSettings>("site", defaultSite),
   ]);
@@ -409,7 +387,6 @@ export async function readCmsSupabase(): Promise<CmsDatabase> {
     testimonials,
     stats,
     jobs,
-    inquiries,
   ].find((r) => r.error)?.error;
   if (firstError) throw new Error(firstError.message);
 
@@ -434,9 +411,6 @@ export async function readCmsSupabase(): Promise<CmsDatabase> {
     ),
     stats: (stats.data || []).map((r) => mapStat(r as Record<string, unknown>)),
     jobs: (jobs.data || []).map((r) => mapJob(r as Record<string, unknown>)),
-    inquiries: (inquiries.data || []).map((r) =>
-      mapInquiry(r as Record<string, unknown>)
-    ),
     home: { ...defaultHome, ...home },
     site: {
       ...defaultSite,
@@ -513,30 +487,6 @@ export async function setCollectionSupabase<K extends CmsCollection>(
         (value as Job[]).map((item) => jobRow(item))
       );
       return value;
-    case "inquiries":
-      // Inquiries are append-only from the form; admin replace is rare
-      await replaceTable(
-        "inquiries",
-        (value as Inquiry[]).map((item) => {
-          const row: Record<string, unknown> = {
-            name: item.name,
-            company: item.company ?? "",
-            email: item.email,
-            phone: item.phone ?? "",
-            industry: item.industry ?? "",
-            website: item.website ?? "",
-            location: item.location ?? "",
-            needs: item.needs ?? [],
-            description: item.description ?? "",
-            budget: item.budget ?? "",
-            timeline: item.timeline ?? "",
-          };
-          if (isUuid(item.id)) row.id = item.id;
-          if (item.created_at) row.created_at = item.created_at;
-          return row;
-        })
-      );
-      return value;
     default:
       throw new Error(`Unknown collection: ${key}`);
   }
@@ -555,7 +505,6 @@ export async function writeCmsSupabase(db: CmsDatabase): Promise<CmsDatabase> {
     "testimonials",
     "stats",
     "jobs",
-    "inquiries",
   ];
   for (const key of keys) {
     await setCollectionSupabase(key, db[key]);

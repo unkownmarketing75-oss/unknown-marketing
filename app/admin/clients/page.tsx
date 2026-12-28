@@ -1,7 +1,9 @@
-"use client";
+import { ClientsEditor } from "@/components/admin/editors";
+import { SignedOut } from "@/components/admin/Gate";
+import { getSession } from "@/lib/cms/auth";
 
-import { ClientsEditor } from "@/components/admin/SimpleEditors";
-
-export default function AdminClientsPage() {
+export default async function Page() {
+  const session = await getSession();
+  if (!session) return <SignedOut />;
   return <ClientsEditor />;
 }

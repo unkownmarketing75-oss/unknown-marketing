@@ -1,17 +1,12 @@
 import {
   getCollection,
-  invalidateCms,
-  readCms,
-  setCollection,
 } from "@/lib/cms/store";
 import type { HomeContent, SiteSettings } from "@/lib/cms/types";
-import { hasDatabaseUrl, insertInquiryPg } from "@/lib/cms/pg-store";
-import { hasSupabase, createServerClient } from "@/lib/supabase/client";
+import { draftMode } from "next/headers";
 import type {
   Article,
   Client,
   Industry,
-  Inquiry,
   Job,
   Project,
   ServiceItem,
@@ -56,8 +51,10 @@ export async function getFeaturedProjects(): Promise<Project[]> {
   return all.filter((p) => p.featured);
 }
 
+/** A signed-in editor previewing a draft also sees unpublished items. */
 export async function getProject(slug: string): Promise<Project | undefined> {
-  const all = await getProjects();
+  const { isEnabled } = await draftMode();
+  const all = isEnabled ? await getAllProjects() : await getProjects();
   return all.find((p) => p.slug === slug);
 }
 
@@ -83,7 +80,8 @@ export async function getAllArticles(): Promise<Article[]> {
 }
 
 export async function getArticle(slug: string): Promise<Article | undefined> {
-  const all = await getArticles();
+  const { isEnabled } = await draftMode();
+  const all = isEnabled ? await getAllArticles() : await getArticles();
   return all.find((a) => a.slug === slug);
 }
 
@@ -116,69 +114,4 @@ export async function getJobs(): Promise<Job[]> {
 
 export async function getAllJobs(): Promise<Job[]> {
   return getCollection("jobs");
-}
-
-export async function createInquiry(
-  inquiry: Inquiry
-): Promise<{ ok: boolean; id?: string }> {
-  if (hasDatabaseUrl()) {
-    try {
-      const result = await insertInquiryPg(inquiry);
-      invalidateCms();
-      return result;
-    } catch {
-      // fall through
-    }
-  }
-
-  if (hasSupabase()) {
-    const sb = createServerClient();
-    if (sb) {
-      const { data, error } = await sb
-        .from("inquiries")
-        .insert({
-          name: inquiry.name,
-          company: inquiry.company,
-          email: inquiry.email,
-          phone: inquiry.phone,
-          industry: inquiry.industry,
-          website: inquiry.website,
-          location: inquiry.location,
-          needs: inquiry.needs,
-          description: inquiry.description,
-          budget: inquiry.budget,
-          timeline: inquiry.timeline,
-        })
-        .select("id")
-        .single();
-      if (!error && data) {
-        invalidateCms();
-        return { ok: true, id: data.id };
-      }
-    }
-  }
-
-  const id = `local-${Date.now()}`;
-  const entry: Inquiry = {
-    ...inquiry,
-    id,
-    created_at: new Date().toISOString(),
-  };
-  const list = await getCollection("inquiries");
-  await setCollection("inquiries", [entry, ...list]);
-  return { ok: true, id };
-}
-
-export async function getInquiries(): Promise<Inquiry[]> {
-  return getCollection("inquiries");
-}
-
-/** @deprecated use getInquiries */
-export async function getMemoryInquiries(): Promise<Inquiry[]> {
-  return getInquiries();
-}
-
-export async function getCmsMeta() {
-  const db = await readCms();
-  return { updatedAt: db.updatedAt };
 }

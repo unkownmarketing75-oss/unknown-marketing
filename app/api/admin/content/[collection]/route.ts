@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getTokenFromRequest, isValidAdminToken } from "@/lib/cms/auth";
-import { readCmsFresh, setCollection } from "@/lib/cms/store";
+import { readCmsFresh, updateCollection } from "@/lib/cms/store";
 import type { CmsCollection, CmsDatabase } from "@/lib/cms/types";
+import { applyFields, applyList } from "@/lib/cms/apply-patch";
+import type { Item, Patch } from "@/lib/cms/patch";
+import { withStaff } from "@/lib/admin/api";
+import { UserError } from "@/lib/admin/errors";
+import { logActivity } from "@/lib/admin/activity";
 
 const COLLECTIONS: CmsCollection[] = [
   "services",
@@ -14,60 +18,55 @@ const COLLECTIONS: CmsCollection[] = [
   "testimonials",
   "stats",
   "jobs",
-  "inquiries",
   "home",
   "site",
 ];
+const MANAGER_ONLY: CmsCollection[] = ["site"];
 
-function unauthorized() {
-  return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-}
+type Ctx = { params: Promise<{ collection: string }> };
 
-function isCollection(key: string): key is CmsCollection {
-  return (COLLECTIONS as string[]).includes(key);
-}
-
-export async function GET(
-  req: Request,
-  ctx: { params: Promise<{ collection: string }> }
-) {
-  if (!isValidAdminToken(getTokenFromRequest(req))) return unauthorized();
+async function resolve(ctx: Ctx): Promise<CmsCollection> {
   const { collection } = await ctx.params;
-  if (!isCollection(collection)) {
-    return NextResponse.json({ error: "Unknown collection" }, { status: 404 });
+  if (!(COLLECTIONS as string[]).includes(collection)) {
+    throw new UserError("Unknown section", 404);
   }
-  try {
-    const db = await readCmsFresh();
-    return NextResponse.json(db[collection]);
-  } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to load";
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
+  return collection as CmsCollection;
 }
 
-export async function PUT(
-  req: Request,
-  ctx: { params: Promise<{ collection: string }> }
-) {
-  if (!isValidAdminToken(getTokenFromRequest(req))) return unauthorized();
-  const { collection } = await ctx.params;
-  if (!isCollection(collection)) {
-    return NextResponse.json({ error: "Unknown collection" }, { status: 404 });
-  }
-  const body = await req.json().catch(() => null);
-  if (body === null) {
-    return NextResponse.json({ error: "Invalid body" }, { status: 400 });
-  }
-  try {
-    const saved = await setCollection(
-      collection,
-      body as CmsDatabase[typeof collection]
+export async function GET(_req: Request, ctx: Ctx) {
+  return withStaff(async (session) => {
+    const collection = await resolve(ctx);
+    if (MANAGER_ONLY.includes(collection) && session.role !== "manager") {
+      throw new UserError("Only a manager can open this.", 403);
+    }
+    return NextResponse.json((await readCmsFresh())[collection]);
+  });
+}
+
+export async function PATCH(req: Request, ctx: Ctx) {
+  return withStaff(async (session) => {
+    const collection = await resolve(ctx);
+    if (MANAGER_ONLY.includes(collection) && session.role !== "manager") {
+      throw new UserError("Only a manager can change this.", 403);
+    }
+    const patch = (await req.json().catch(() => null)) as Patch | null;
+    if (!patch || !Array.isArray(patch.changes)) throw new UserError("Invalid request");
+
+    const fields = collection === "home" || collection === "site";
+    const saved = await updateCollection(collection, (current) =>
+      fields
+        ? (applyFields(current as unknown as Item, patch) as unknown as CmsDatabase[typeof collection])
+        : (applyList(collection, current as unknown as Item[], patch) as unknown as CmsDatabase[typeof collection])
     );
+
+    const names = patch.changes.map((c) => {
+      const item = (c.next ?? c.base) as Item | null;
+      if (fields) return c.key;
+      const verb = c.base === null ? "added" : c.next === null ? "removed" : "edited";
+      return `${verb} ${item?.title ?? item?.name ?? item?.label ?? "item"}`;
+    });
+    await logActivity(session.name, `Saved ${collection}`, names.join(", ") || "reordered");
     revalidatePath("/", "layout");
-    revalidatePath("/admin", "layout");
     return NextResponse.json(saved);
-  } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to save";
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
+  });
 }
